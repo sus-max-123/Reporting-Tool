@@ -1,0 +1,3193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Report Generator Tool</title>
+<style>
+  :root{
+    --bg:#eef2f8; --surface:#ffffff; --surface2:#f4f7fc; --border:#d7e0ee;
+    --text:#14213a; --dim:#5a6b84; --accent:#1d6fd1; --accent-soft:#e3eefb;
+    --danger:#c62f3b; --ok:#1d9e5f; --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0b1220; --surface:#131e33; --surface2:#182642; --border:#26375a;
+      --text:#eaf1fc; --dim:#9db1cf; --accent:#57a8f5; --accent-soft:#1b3358; --danger:#ff7a85; --ok:#4ade80; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+  button,input,select,textarea,summary{font:inherit;color:inherit}
+  button,select,summary,input:not([type=checkbox],[type=radio],[type=color],[type=range]){min-height:2.25rem}
+  .wrap{max-width:1500px;margin:0 auto;padding:14px 14px 40px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  .toolbar .spacer{flex:1}
+  .saved{font-size:.82rem;color:var(--dim)}
+  .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);
+    background:var(--surface);border-radius:10px;padding:7px 14px;font-weight:600;
+    font-size:.9rem;cursor:pointer;min-height:36px}
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.danger{color:var(--danger)}
+  .btn.small{padding:4px 10px;font-size:.82rem;min-height:32px;border-radius:8px}
+  .btn:disabled{opacity:.4;cursor:default}
+  nav.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+  nav.tabs button{border:1px solid var(--border);background:var(--surface);border-radius:999px;
+    padding:8px 16px;font-weight:600;font-size:.92rem;cursor:pointer;min-height:38px}
+  nav.tabs button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .layout{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+  @media(min-width:1024px){
+    .layout{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start}
+    .layout.full{grid-template-columns:minmax(0,1fr)}
+    .preview-col{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding-right:2px}
+    .layout.full .preview-col{position:static;max-height:none;overflow:visible}
+  }
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+  .card h2{margin:0 0 4px;font-size:1.12rem}
+  .card h3{margin:20px 0 8px;font-size:.92rem}
+  .hint{color:var(--dim);font-size:.87rem;margin:0 0 14px;line-height:1.45}
+  .grid2{display:grid;gap:12px;grid-template-columns:1fr}
+  @media(min-width:560px){.grid2{grid-template-columns:1fr 1fr}.span2{grid-column:span 2}}
+  label.field{display:block;font-size:.82rem;font-weight:600;color:var(--dim)}
+  label.field input,label.field select,label.field textarea{display:block;width:100%;margin-top:5px;
+    border:1px solid var(--border);background:var(--surface2);border-radius:10px;
+    padding:8px 11px;font-size:.95rem;font-weight:400;color:var(--text)}
+  textarea{resize:vertical;line-height:1.45}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+  details.group{border:1px solid var(--border);border-radius:12px;padding:4px 14px;margin-top:14px;background:var(--surface2)}
+  details.group summary{cursor:pointer;font-weight:700;font-size:.92rem;padding:9px 0;list-style:none}
+  details.group summary::-webkit-details-marker{display:none}
+  details.group summary::after{content:"▸";float:right;color:var(--dim)}
+  details.group[open] summary::after{content:"▾"}
+  details.group .inner{padding:6px 0 14px}
+  .presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+  .preset{border:2px solid var(--border);border-radius:12px;padding:10px;cursor:pointer;text-align:left;background:var(--surface)}
+  .preset[aria-pressed=true]{border-color:var(--accent)}
+  .preset .sw{display:flex;gap:4px;margin-bottom:7px}
+  .preset .sw i{width:22px;height:22px;border-radius:6px;display:block;border:1px solid rgba(128,128,128,.35)}
+  .preset span{font-size:.82rem;font-weight:600}
+  .colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+  .colors label{font-size:.8rem;font-weight:600;color:var(--dim);display:block}
+  .colors input[type=color]{display:block;width:100%;height:38px;margin-top:5px;border:1px solid var(--border);
+    border-radius:9px;background:var(--surface);padding:3px;cursor:pointer}
+  .slider label{display:flex;justify-content:space-between;font-size:.86rem;font-weight:600;color:var(--dim)}
+  .slider input{width:100%;accent-color:var(--accent);min-height:32px}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+  .chip{background:var(--accent-soft);border-radius:999px;padding:5px 12px;font-size:.84rem;font-weight:600}
+  .chip b{color:var(--accent)}
+  .rowitem{border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--surface2)}
+  .rowitem .top{display:flex;gap:8px;align-items:center}
+  .rowitem .top input[type=text]{flex:1;min-width:0;border:1px solid var(--border);background:var(--surface);
+    border-radius:9px;padding:7px 10px;font-weight:600}
+  .kwgrid{display:grid;gap:8px;margin-top:9px;grid-template-columns:1fr 1fr}
+  @media(min-width:560px){.kwgrid{grid-template-columns:1fr 1fr}}
+  .kwgrid input,.kwgrid select{width:100%;border:1px solid var(--border);background:var(--surface);
+    border-radius:9px;padding:7px 9px;font-size:.9rem}
+  .iconbtn{border:1px solid var(--border);background:var(--surface);border-radius:9px;min-width:36px;min-height:36px;
+    cursor:pointer;font-size:1rem;line-height:1;padding:4px 8px}
+  .iconbtn.danger{color:var(--danger)}
+  .iconbtn:disabled{opacity:.35}
+  .dropzone{border:2px dashed var(--border);border-radius:14px;padding:26px 16px;text-align:center;
+    color:var(--dim);cursor:pointer;background:var(--surface2)}
+  .dropzone.drag{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}
+  .dropzone strong{color:var(--text)}
+  .shots{display:grid;gap:12px;grid-template-columns:1fr;margin-top:14px}
+  @media(min-width:560px){.shots{grid-template-columns:1fr 1fr}}
+  .shot{border:1px solid var(--border);border-radius:12px;padding:10px;background:var(--surface2)}
+  .shot img{width:100%;height:150px;object-fit:contain;background:#fff;border-radius:8px;border:1px solid var(--border)}
+  .shot .kwgrid{grid-template-columns:1fr 1fr}
+  .shot .actions{display:flex;gap:6px;margin-top:9px}
+  .toggle{display:flex;align-items:center;gap:10px;border:1px solid var(--border);background:var(--surface2);
+    border-radius:11px;padding:9px 13px;font-size:.92rem;font-weight:600;cursor:pointer;min-height:42px}
+  .toggle input{width:19px;height:19px;accent-color:var(--accent);flex:none}
+  .toggle .off{color:var(--dim)}
+  .toggle .count{margin-left:auto;color:var(--dim);font-weight:500;font-size:.84rem}
+  .toggles{display:grid;gap:8px}
+  @media(min-width:560px){.toggles.two{grid-template-columns:1fr 1fr}}
+  .pagerow{border:1px solid var(--border);border-radius:12px;margin-bottom:8px;background:var(--surface2);overflow:hidden}
+  .pagerow .bar{display:flex;align-items:center;gap:6px;padding:7px 9px}
+  .pagerow .bar label{display:flex;align-items:center;gap:9px;flex:1;min-width:0;cursor:pointer;
+    font-weight:600;font-size:.93rem;padding:5px 2px;min-height:36px}
+  .pagerow .bar input[type=checkbox]{width:19px;height:19px;accent-color:var(--accent);flex:none}
+  .pagerow .title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pagerow .meta{color:var(--dim);font-size:.8rem;font-weight:500;white-space:nowrap}
+  @media(max-width:640px){.pagerow .meta{display:none}.pagerow .bar{gap:4px;padding:7px 6px}
+    .pagerow .title{white-space:normal;line-height:1.25}}
+  .pagerow .edit{padding:4px 13px 14px;border-top:1px solid var(--border)}
+  .confirmbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 13px;
+    background:var(--accent-soft);font-size:.9rem;font-weight:600}
+  .posgrid{display:grid;gap:8px;margin-top:9px;grid-template-columns:1fr}
+  @media(min-width:560px){.posgrid{grid-template-columns:1fr 1fr}}
+  .posctl label{display:block;font-size:.78rem;font-weight:600;color:var(--dim);margin-bottom:4px}
+  .posctl .pair{display:flex;gap:6px}
+  .posctl select{flex:1;min-width:0;border:1px solid var(--border);background:var(--surface);
+    border-radius:9px;padding:7px 8px;font-size:.9rem}
+  .posctl input{width:92px;flex:none;border:1px solid var(--border);background:var(--surface);
+    border-radius:9px;padding:7px 9px;font-size:.9rem}
+  .importbox{border:1px solid var(--accent);background:var(--accent-soft);border-radius:12px;
+    padding:14px;margin-top:14px}
+  .importbox h3{margin:0 0 6px;font-size:.98rem}
+  .importbox table{border-collapse:collapse;width:100%;font-size:.86rem;margin:10px 0;background:var(--surface)}
+  .importbox th,.importbox td{border:1px solid var(--border);padding:6px 9px;text-align:left;word-break:break-word}
+  .checker{background-image:linear-gradient(45deg,#cbd5e1 25%,transparent 25%),linear-gradient(-45deg,#cbd5e1 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#cbd5e1 75%),linear-gradient(-45deg,transparent 75%,#cbd5e1 75%);
+    background-color:#fff;background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
+  .kwref{border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:6px;background:var(--surface2)}
+  .kwref.drag{border-color:var(--accent);background:var(--accent-soft)}
+  .kwref-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .kwref-head h3{margin:0}
+  .ref-filters{display:flex;gap:6px;flex-wrap:wrap}
+  .ref-filters button{border:1px solid var(--border);background:var(--surface);border-radius:999px;
+    padding:5px 12px;font-size:.82rem;font-weight:600;cursor:pointer;min-height:32px}
+  .ref-filters button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .kwref-next{border:1px solid var(--accent);background:var(--accent-soft);border-radius:12px;
+    padding:13px 15px;margin:12px 0}
+  .kwref-next-head{font-size:1.06rem;font-weight:800;line-height:1.35;word-break:break-word}
+  .kwref-sub{color:var(--dim);font-size:.88rem;line-height:1.45;margin:5px 0 0}
+  .kwref-progress{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;
+    font-size:.88rem;margin-top:11px}
+  .progress{height:8px;border-radius:999px;background:var(--border);overflow:hidden;margin-top:6px}
+  .progress i{display:block;height:100%;background:var(--accent);border-radius:999px}
+  .kwref-note{color:var(--dim);font-size:.86rem;line-height:1.45;margin:10px 0 0}
+  .kwref-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .kwref-list{position:relative;max-height:400px;overflow:auto;display:grid;gap:6px;padding-right:2px}
+  .kwref-row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;width:100%;text-align:left;
+    border:1px solid var(--border);background:var(--surface);border-radius:11px;
+    padding:8px 11px;cursor:pointer;min-height:56px}
+  .kwref-row:hover{border-color:var(--accent)}
+  .kwref-row.next{border-color:var(--accent);background:var(--accent-soft)}
+  .kwref-row.selected{outline:2px solid var(--accent);outline-offset:-2px}
+  .kwref-num{font-weight:800;color:var(--dim);min-width:38px;flex:none}
+  .kwref-row.next .kwref-num{color:var(--accent)}
+  .kwref-thumb{width:58px;height:40px;object-fit:contain;background:#fff;flex:none;
+    border:1px solid var(--border);border-radius:7px}
+  .kwref-thumb.empty{display:flex;align-items:center;justify-content:center;color:var(--dim);
+    font-size:.68rem;font-weight:600;border-style:dashed;background:var(--surface2)}
+  .kwref-main{flex:1 1 150px;min-width:0}
+  .kwref-name{display:block;font-weight:700;line-height:1.3;word-break:break-word}
+  .kwref-meta{display:block;color:var(--dim);font-size:.82rem;margin-top:2px}
+  .pill{flex:none;margin-left:auto;font-size:.78rem;font-weight:700;border-radius:999px;padding:4px 10px;
+    border:1px solid var(--border);color:var(--dim);background:var(--surface)}
+  .pill.ok{color:var(--ok);border-color:var(--ok)}
+  .pill.next{background:var(--accent);border-color:var(--accent);color:#fff}
+  @media(max-width:560px){.kwref-thumb{width:44px;height:34px}.kwref-num{min-width:30px}
+    .pill{padding:4px 8px}}
+  .drag-handle{border:1px solid var(--border);background:var(--surface);border-radius:9px;
+    min-width:36px;min-height:36px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+    font-size:1.05rem;line-height:1;padding:4px 6px;color:var(--dim);flex:none}
+  .drag-handle:hover{border-color:var(--accent);color:var(--accent)}
+  .drag-handle:active{cursor:grabbing}
+  .rowitem{position:relative}
+  .rowitem.kw-dragging{opacity:.85;z-index:5;box-shadow:0 10px 28px rgba(10,22,40,.28);pointer-events:none}
+  .rowitem.drop-before{box-shadow:0 -4px 0 var(--accent)}
+  .rowitem.drop-after{box-shadow:0 4px 0 var(--accent)}
+  body.kw-dragging,body.kw-dragging *,body.logo-dragging,body.logo-dragging *{cursor:grabbing!important}
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg label{border:1px solid var(--border);background:var(--surface);border-radius:999px;
+    padding:7px 14px;font-size:.88rem;font-weight:600;cursor:pointer;min-height:36px;
+    display:inline-flex;align-items:center;gap:7px}
+  .seg label:has(input:checked){background:var(--accent);border-color:var(--accent);color:#fff}
+  .seg input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+  .seg label:has(input:checked) input{accent-color:#fff}
+  .pospresets{display:grid;grid-template-columns:repeat(3,44px);gap:6px}
+  .pospresets button{height:36px;border:1px solid var(--border);background:var(--surface);
+    border-radius:9px;cursor:pointer;font-size:1rem;line-height:1;color:var(--dim)}
+  .pospresets button:hover{border-color:var(--accent);color:var(--accent)}
+  .logo-float{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+  .logo-float:active{cursor:grabbing}
+  .statrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1px solid var(--border);
+    background:var(--surface2);border-radius:12px;padding:11px 12px;margin-bottom:8px}
+  .statrow.off{opacity:.55}
+  .statrow input[type=checkbox]{width:19px;height:19px;accent-color:var(--accent);flex:none;cursor:pointer}
+  .stat-main{flex:1 1 180px;min-width:0}
+  .stat-main input[type=text]{width:100%;border:1px solid var(--border);background:var(--surface);
+    border-radius:9px;padding:7px 10px;font-weight:600}
+  .stat-meta{color:var(--dim);font-size:.8rem;margin-top:5px;line-height:1.4}
+  .stat-value{display:flex;align-items:center;gap:7px;flex:none}
+  .stat-value input[type=text]{width:104px;border:1px solid var(--border);background:var(--surface);
+    border-radius:9px;padding:7px 10px;font-weight:800;text-align:center;color:var(--accent)}
+  .stat-badge{font-size:.72rem;font-weight:700;border-radius:999px;padding:3px 9px;flex:none;
+    border:1px solid var(--border);color:var(--dim);background:var(--surface)}
+  .stat-badge.manual{background:var(--accent);border-color:var(--accent);color:#fff}
+  .stat-actions{display:flex;gap:6px;align-items:center;flex:none;flex-wrap:wrap}
+  .stat-actions [hidden]{display:none!important}
+  .colrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1px solid var(--border);
+    background:var(--surface2);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+  .colrow.off{opacity:.55}
+  .colrow input[type=checkbox]{width:19px;height:19px;accent-color:var(--accent);flex:none;cursor:pointer}
+  .colrow .col-name{flex:1 1 160px;min-width:0}
+  .colrow .col-name input[type=text]{width:100%;border:1px solid var(--border);background:var(--surface);
+    border-radius:9px;padding:7px 10px;font-weight:600}
+  .colrow .col-meta{color:var(--dim);font-size:.8rem;flex:none}
+  .layoutbar{border:1px solid var(--border);background:var(--surface2);border-radius:14px;
+    padding:14px;margin:14px 0}
+  .layoutbar h3{margin:0 0 4px}
+  .empty{color:var(--dim);font-size:.92rem;border:1px dashed var(--border);border-radius:12px;
+    padding:18px;text-align:center;line-height:1.5}
+  .notice{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:var(--text);color:var(--bg);padding:11px 18px;border-radius:999px;font-size:.9rem;font-weight:600;
+    box-shadow:0 8px 28px rgba(0,0,0,.28);z-index:50;max-width:92vw;text-align:center}
+  .preview-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+  .preview-head h2{margin:0;font-size:1.05rem}
+  .preview-head .count{color:var(--dim);font-size:.86rem}
+  .page-label{font-size:.8rem;color:var(--dim);font-weight:600;margin:14px 0 6px}
+  .page-label:first-of-type{margin-top:0}
+  .rpage{position:relative;width:100%;aspect-ratio:297/210;overflow:hidden;border-radius:8px;
+    box-shadow:0 4px 22px rgba(10,22,40,.22);container-type:inline-size;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  /* Force the branded background/colors to actually print (otherwise Chrome
+     drops backgrounds and the PDF comes out white). */
+  .rpage,.rpage *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .exportbar{display:flex;flex-wrap:wrap;gap:9px;margin:4px 0 16px}
+  @page{size:A4 landscape;margin:0}
+  @media print{
+    :root{color-scheme:light}
+    html,body{background:#fff;padding:0;margin:0;
+      -webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .wrap{max-width:none;padding:0}
+    .toolbar,nav.tabs,.editor-col,.preview-head,.page-label,.notice{display:none!important}
+    .layout{display:block}
+    .preview-col{position:static!important;max-height:none!important;overflow:visible!important}
+    .rpage{width:297mm;height:209.5mm;aspect-ratio:auto;border-radius:0;box-shadow:none;
+      page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid;
+      -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+    #preview .rpage:last-child{page-break-after:auto;break-after:auto}
+  }
+</style>
+<style id="report-css"></style>
+</head>
+<body>
+<div class="wrap">
+  <div class="toolbar">
+    <span class="saved" id="saved-note">Saved in this browser automatically</span>
+    <span class="spacer"></span>
+    <span id="toolbar-actions"></span>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Report builder steps"></nav>
+  <div class="layout" id="layout">
+    <div class="editor-col" id="editor"></div>
+    <div class="preview-col">
+      <div class="preview-head">
+        <h2>Live preview</h2><span class="count" id="page-count"></span>
+      </div>
+      <div id="preview"></div>
+    </div>
+  </div>
+</div>
+<div id="notice-slot"></div>
+<input type="file" id="file-picker" accept="image/*" multiple hidden>
+<input type="file" id="logo-picker" accept="image/*" hidden>
+<input type="file" id="import-picker" accept="application/json,.json" hidden>
+<input type="file" id="sheet-picker" accept=".csv,.xlsx,.tsv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+<datalist id="ai-engines"></datalist>
+
+<script>
+"use strict";
+/* ============ Data model (mirrors the original tool) ============ */
+var CATEGORY_LABEL={gbp:"GBP",web:"Web",ai:"AI Engine"};
+var AI_ENGINES=["Google AI Overview","ChatGPT","Gemini","Perplexity","Copilot","Claude"];
+var STAT_DEFS=[
+  {key:"total",label:"Keywords Tracked"},{key:"first",label:"Ranking #1"},
+  {key:"top3",label:"In Top 3"},{key:"top10",label:"In Top 10"},
+  {key:"gbp",label:"GBP Keywords"},{key:"web",label:"Web Keywords"},
+  {key:"ai",label:"AI Engine Keywords"}];
+var PRESETS=[
+  {id:"navy",name:"Navy Blue",bg:"#0a1628",primary:"#2f7fe0",accent:"#57a8f5",text:"#ffffff",muted:"#a9bcd6"},
+  {id:"midnight-teal",name:"Midnight Teal",bg:"#06231f",primary:"#14b8a6",accent:"#5eead4",text:"#ffffff",muted:"#a7c9c2"},
+  {id:"royal-purple",name:"Royal Purple",bg:"#1b1035",primary:"#8b5cf6",accent:"#c4b5fd",text:"#ffffff",muted:"#c3b8e0"},
+  {id:"forest",name:"Forest Green",bg:"#0d2417",primary:"#22c55e",accent:"#86efac",text:"#ffffff",muted:"#aecbb8"},
+  {id:"charcoal-orange",name:"Charcoal Orange",bg:"#17181c",primary:"#f97316",accent:"#fdba74",text:"#ffffff",muted:"#b8bcc6"},
+  {id:"burgundy-gold",name:"Burgundy Gold",bg:"#2a0e14",primary:"#d4a017",accent:"#f2cd6b",text:"#ffffff",muted:"#d8bfc4"},
+  {id:"crimson",name:"Crimson Slate",bg:"#1c1216",primary:"#e11d48",accent:"#fda4af",text:"#ffffff",muted:"#c9b3ba"},
+  {id:"light",name:"Light Clean",bg:"#f7f9fc",primary:"#1d6fd1",accent:"#0ea5e9",text:"#14213a",muted:"#5a6b84"},
+  {id:"light-warm",name:"Light Warm",bg:"#fdf8f1",primary:"#c05621",accent:"#dd8a3e",text:"#2d2018",muted:"#7a6a5c"}];
+var SHOT_STYLES=[
+  {id:"rounded",name:"Rounded corners"},{id:"sharp",name:"Sharp / square corners"},
+  {id:"round",name:"Extra round"},{id:"border",name:"Bold border"},
+  {id:"shadow",name:"Soft shadow"},{id:"polaroid",name:"Polaroid card"},
+  {id:"none",name:"No frame"}];
+var TABLE_COLUMNS=[
+  {key:"num",label:"#",width:"6%"},
+  {key:"keyword",label:"Keyword",width:""},
+  {key:"location",label:"Location",width:"22%"},
+  {key:"position",label:"Position",width:"14%"},
+  {key:"change",label:"Change",width:"14%"}];
+function defaultTableColumns(){
+  var out={};
+  TABLE_COLUMNS.forEach(function(col){out[col.key]={label:"",show:true};});
+  return out;}
+function tableColumnLabel(key){
+  var col=(data.tableColumns||{})[key];
+  var label=col?(col.label||"").trim():"";
+  if(label)return label;
+  for(var i=0;i<TABLE_COLUMNS.length;i++)if(TABLE_COLUMNS[i].key===key)return TABLE_COLUMNS[i].label;
+  return key;}
+function visibleTableColumns(){
+  var cols=TABLE_COLUMNS.filter(function(col){
+    var c=(data.tableColumns||{})[col.key];
+    return !c||c.show!==false;});
+  return cols.length?cols:[TABLE_COLUMNS[1]];}
+var FONTS=[
+  {id:"segoe",name:"Segoe UI / System Sans",stack:"'Segoe UI',system-ui,-apple-system,Arial,sans-serif"},
+  {id:"helvetica",name:"Helvetica / Arial",stack:"Helvetica,Arial,sans-serif"},
+  {id:"verdana",name:"Verdana",stack:"Verdana,Geneva,sans-serif"},
+  {id:"trebuchet",name:"Trebuchet MS",stack:"'Trebuchet MS','Segoe UI',sans-serif"},
+  {id:"georgia",name:"Georgia (Serif)",stack:"Georgia,'Times New Roman',serif"},
+  {id:"garamond",name:"Garamond (Serif)",stack:"Garamond,Georgia,serif"},
+  {id:"courier",name:"Courier (Mono)",stack:"'Courier New',Courier,monospace"}];
+function fontStack(id){for(var i=0;i<FONTS.length;i++)if(FONTS[i].id===id)return FONTS[i].stack;return FONTS[0].stack;}
+function uid(){return Math.random().toString(36).slice(2,10);}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+
+function defaultSections(month){
+  function s(id,title,body){return{id:id,title:title,month:month,body:body,enabled:true,kind:"screenshots",shotsPerPage:0};}
+  return [
+    s("ai-overview","AI Overview Visibility","Screenshots showing how the business appears in AI-generated answers for tracked keywords this month."),
+    s("gsc","Google Search Console Performance","Search performance for the month: total clicks, impressions, average CTR and average position from Google Search Console."),
+    s("user-activities","User Activities","How users interacted with the business profile and website during the month."),
+    s("page-views","Page Views","Profile and page views recorded this month, showing how often the business was seen in search and maps."),
+    s("gbp-overview","GBP Overview","An overview of Google Business Profile performance for the month."),
+    s("gbp-calls","GBP Calls","Phone calls generated directly from the Google Business Profile listing."),
+    s("gbp-directions","Direction Requests","Direction requests showing how many customers planned a visit from the listing."),
+    s("gbp-website-clicks","Website Clicks","Clicks through to the website from the Google Business Profile listing."),
+    s("gbp-interactions","User Interactions","Total interactions on the Google Business Profile, combining calls, direction requests, website clicks and messages."),
+    s("snaps","Keyword Position Snaps","Screenshots of tracked keywords showing the current ranking position of the business in search results.")];
+}
+function defaultDisplay(){return{cover:true,businessDetails:true,thankYou:true,
+  keywordTables:{gbp:true,web:true,ai:true},
+  stats:{total:true,first:true,top3:true,top10:true,gbp:true,web:true,ai:true}};}
+/* Summary stat cards, in report order. Built-in cards auto-fetch their
+   number from the keywords unless `manual` holds a typed override (text
+   like "120+" is allowed); `label` empty means the default name. Custom
+   cards carry their own label + value. `enabled` is mirrored into
+   display.stats for built-ins so older saves/backups stay in sync. */
+function defaultStatCards(displayStats){
+  return STAT_DEFS.map(function(d){return{id:"stat-"+d.key,kind:"builtin",key:d.key,
+    label:"",manual:null,enabled:!displayStats||displayStats[d.key]!==false};});}
+function defaultReport(){
+  var month=new Date().toLocaleDateString("en-US",{month:"long",year:"numeric"});
+  var navy=PRESETS[0];
+  return{
+    client:{name:"",website:"",gbpLink:"",location:"",type:"",phone:"",reviews:"",
+      reportTitle:"Monthly Report",month:month,tagline:""},
+    branding:{agency:"",tagline:"",phone:"",email:"",website:"",address:"",logo:"",
+      preset:navy.id,bg:navy.bg,primary:navy.primary,accent:navy.accent,text:navy.text,muted:navy.muted,
+      font:"segoe",headingSize:40,bodySize:17,tableSize:15,snapsPerPage:2,shotStyle:"rounded",logoSize:100,logoOriginal:"",
+      logoDisplay:"both",logoVersion:"original",logoNoBg:"",logoPlacement:"standard",
+      logoX:50,logoY:14,logoPageKinds:{cover:true,details:true,tables:true,content:true,thankyou:true}},
+    keywords:[],shots:[],sections:defaultSections(month),display:defaultDisplay(),
+    tableColumns:defaultTableColumns(),statCards:defaultStatCards()};}
+function effectiveLogo(b){
+  return (b.logoVersion==="nobg"&&b.logoNoBg)?b.logoNoBg:(b.logo||"");}
+/* Restored backups / saved data are untrusted input: only allow the exact
+   shapes this tool itself produces (data-URL images, hex colors, known
+   fonts, plain strings/numbers) so a crafted file cannot inject markup. */
+function cleanImage(v){
+  return (typeof v==="string"&&
+    /^data:image\/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=\s]+$/.test(v))?v:"";}
+function cleanColor(v,fallback){
+  return (typeof v==="string"&&/^#[0-9a-fA-F]{3,8}$/.test(v))?v:fallback;}
+function cleanNum(v,fallback,min,max){
+  var n=Number(v);return isFinite(n)?Math.max(min,Math.min(max,n)):fallback;}
+function cleanStr(v){return typeof v==="string"?v:"";}
+function cleanPos(v){var n=Number(v);return (v!=null&&isFinite(n)&&n>=1)?Math.round(n):null;}
+function mergeReport(parsed){
+  var base=defaultReport(); if(!parsed||typeof parsed!=="object")return base;
+  var d=parsed.display||{};
+  var pb=parsed.branding||{};
+  var branding=Object.assign({},base.branding,pb,{
+    logoPageKinds:Object.assign({},base.branding.logoPageKinds,pb.logoPageKinds||{})});
+  /* Older saves: uploading a logo hid the name, and background removal
+     overwrote the logo (original kept in logoOriginal). Preserve that look. */
+  if(!pb.logoDisplay)branding.logoDisplay=pb.logo?"logo":"both";
+  if(branding.logoOriginal&&branding.logoOriginal!==branding.logo&&!branding.logoNoBg){
+    branding.logoNoBg=branding.logo;
+    branding.logo=branding.logoOriginal;
+    if(!pb.logoVersion)branding.logoVersion="nobg";
+  }
+  if(branding.logoVersion==="nobg"&&!branding.logoNoBg)branding.logoVersion="original";
+  branding.logo=cleanImage(branding.logo);
+  branding.logoNoBg=cleanImage(branding.logoNoBg);
+  branding.logoOriginal=cleanImage(branding.logoOriginal);
+  if(branding.logoVersion==="nobg"&&!branding.logoNoBg)branding.logoVersion="original";
+  ["bg","primary","accent","text","muted"].forEach(function(k){
+    branding[k]=cleanColor(branding[k],base.branding[k]);});
+  if(!FONTS.some(function(f){return f.id===branding.font;}))branding.font="segoe";
+  if(["logo","name","both"].indexOf(branding.logoDisplay)<0)branding.logoDisplay="both";
+  if(["standard","free"].indexOf(branding.logoPlacement)<0)branding.logoPlacement="standard";
+  branding.headingSize=cleanNum(branding.headingSize,40,10,90);
+  branding.bodySize=cleanNum(branding.bodySize,17,8,40);
+  branding.tableSize=cleanNum(branding.tableSize,15,8,40);
+  branding.logoSize=cleanNum(branding.logoSize,100,10,300);
+  branding.snapsPerPage=Math.round(cleanNum(branding.snapsPerPage,2,1,4));
+  if(!SHOT_STYLES.some(function(st){return st.id===branding.shotStyle;}))branding.shotStyle="rounded";
+  ["agency","tagline","phone","email","website","address","preset"].forEach(function(k){
+    branding[k]=cleanStr(branding[k]);});
+  Object.keys(branding.logoPageKinds).forEach(function(k){
+    branding.logoPageKinds[k]=branding.logoPageKinds[k]!==false;});
+  branding.logoX=Math.max(0,Math.min(100,Number(branding.logoX==null?50:branding.logoX)));
+  branding.logoY=Math.max(0,Math.min(100,Number(branding.logoY==null?14:branding.logoY)));
+  var client=Object.assign({},base.client,parsed.client||{});
+  Object.keys(client).forEach(function(k){client[k]=cleanStr(client[k]);});
+  var keywords=(Array.isArray(parsed.keywords)?parsed.keywords:[])
+    .filter(function(k){return k&&typeof k==="object"&&cleanStr(k.keyword);})
+    .map(function(k){
+      var out={id:/^[A-Za-z0-9_-]+$/.test(k.id||"")?k.id:uid(),
+        keyword:cleanStr(k.keyword),
+        category:["gbp","web","ai"].indexOf(k.category)>=0?k.category:"gbp",
+        engine:cleanStr(k.engine),location:cleanStr(k.location),
+        position:cleanPos(k.position),prev:cleanPos(k.prev)};
+      var shot=cleanImage(k.screenshot);
+      if(shot)out.screenshot=shot;
+      return out;});
+  var shots=(Array.isArray(parsed.shots)?parsed.shots:[])
+    .filter(function(sh){return sh&&typeof sh==="object"&&cleanImage(sh.src);})
+    .map(function(sh){return{
+      id:/^[A-Za-z0-9_-]+$/.test(sh.id||"")?sh.id:uid(),src:cleanImage(sh.src),
+      sectionId:/^[A-Za-z0-9_-]+$/.test(sh.sectionId||"")?sh.sectionId:"",
+      category:["gbp","web","ai"].indexOf(sh.category)>=0?sh.category:"web",
+      keyword:cleanStr(sh.keyword),caption:cleanStr(sh.caption)};});
+  var sections=(Array.isArray(parsed.sections)&&parsed.sections.length?parsed.sections:base.sections)
+    .filter(function(sec){return sec&&typeof sec==="object";})
+    .map(function(sec){return{
+      id:/^[A-Za-z0-9_-]+$/.test(sec.id||"")?sec.id:"custom-"+uid(),
+      title:cleanStr(sec.title),month:cleanStr(sec.month),body:cleanStr(sec.body),
+      enabled:sec.enabled!==false,kind:sec.kind==="text"?"text":"screenshots",
+      shotsPerPage:Math.round(cleanNum(sec.shotsPerPage,0,0,4))};});
+  if(!sections.length)sections=base.sections;
+  var display=Object.assign({},base.display,d,{
+    keywordTables:Object.assign({},base.display.keywordTables,d.keywordTables||{}),
+    stats:Object.assign({},base.display.stats,d.stats||{})});
+  /* Stat cards: older saves have none, so build them from the saved
+     show/hide toggles. Newer saves carry order, manual values and custom
+     cards; any built-in missing from the list is added back at the end. */
+  var statCards=[],seenKeys={};
+  (Array.isArray(parsed.statCards)?parsed.statCards:[]).forEach(function(card){
+    if(!card||typeof card!=="object")return;
+    var id=/^[A-Za-z0-9_-]+$/.test(card.id||"")?card.id:"stat-"+uid();
+    if(card.kind==="builtin"&&STAT_DEFS.some(function(def){return def.key===card.key;})
+        &&!seenKeys[card.key]){
+      seenKeys[card.key]=true;
+      statCards.push({id:id,kind:"builtin",key:card.key,
+        label:cleanStr(card.label).slice(0,60),
+        manual:(typeof card.manual==="string"&&card.manual.trim()!=="")
+          ?card.manual.trim().slice(0,24):null,
+        enabled:card.enabled!==false});
+    }else if(card.kind==="custom"){
+      statCards.push({id:id,kind:"custom",
+        label:cleanStr(card.label).slice(0,60),
+        value:cleanStr(card.value).slice(0,24),
+        enabled:card.enabled!==false});
+    }});
+  STAT_DEFS.forEach(function(def){
+    if(!seenKeys[def.key])statCards.push({id:"stat-"+def.key,kind:"builtin",key:def.key,
+      label:"",manual:null,enabled:display.stats[def.key]!==false});});
+  statCards.forEach(function(card){
+    if(card.kind==="builtin")display.stats[card.key]=card.enabled;});
+  var tableColumns=defaultTableColumns();
+  var savedCols=(parsed.tableColumns&&typeof parsed.tableColumns==="object")
+    ?parsed.tableColumns:{};
+  TABLE_COLUMNS.forEach(function(col){
+    var savedCol=savedCols[col.key];
+    if(savedCol&&typeof savedCol==="object"){
+      tableColumns[col.key]={label:cleanStr(savedCol.label).slice(0,40),
+        show:savedCol.show!==false};}});
+  if(!TABLE_COLUMNS.some(function(col){return tableColumns[col.key].show;}))
+    tableColumns.keyword.show=true;
+  return{
+    client:client,
+    branding:branding,
+    keywords:keywords,
+    shots:shots,
+    sections:sections,
+    display:display,
+    tableColumns:tableColumns,
+    statCards:statCards};}
+
+/* ============ State + persistence (this browser only) ============ */
+var LS_KEY="report-generator-tool-v1";
+var data=defaultReport();
+try{var saved=localStorage.getItem(LS_KEY); if(saved)data=mergeReport(JSON.parse(saved));}catch(e){}
+var tab="client";
+var ui={bulkText:"",bulkCategory:"gbp",bulkEngine:"Google AI Overview",bulkLocation:"",
+  kwSearch:"",kwFilter:"all",kwSort:"added",shotSection:"",openPage:null,confirm:null,
+  pendingImport:null,importCategory:"gbp",importLocation:"",importEngine:"Google AI Overview",logoTolerance:32,
+  shotTargetId:null,refFilter:"all",deletedKeywords:null};
+var saveTimer=null, saveWarned=false;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(function(){
+    try{localStorage.setItem(LS_KEY,JSON.stringify(data));
+      document.getElementById("saved-note").textContent="Saved in this browser · "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+    }catch(e){
+      document.getElementById("saved-note").textContent="Could not save — browser storage is full. Export a backup from Preview / Export.";
+      if(!saveWarned){saveWarned=true;notice("Storage full: newest changes may not be kept. Remove some screenshots or export a backup.");}
+    }
+  },350);
+}
+var noticeTimer=null;
+function notice(msg){
+  var slot=document.getElementById("notice-slot");
+  slot.innerHTML='<div class="notice" role="status">'+esc(msg)+"</div>";
+  clearTimeout(noticeTimer);
+  noticeTimer=setTimeout(function(){slot.innerHTML="";},4200);
+}
+
+/* ============ Keyword helpers ============ */
+function parseKeywordLines(text,defaults){
+  var out=[];
+  text.split(/\r?\n/).forEach(function(raw){
+    var line=raw.trim(); if(!line)return;
+    var parts=line.indexOf("\t")>=0?line.split("\t"):line.indexOf("|")>=0?line.split("|"):
+      line.indexOf(",")>=0?line.split(","):[line];
+    var keyword=(parts[0]||"").trim(),position=null,prev=null,location=defaults.location.trim();
+    var hash=keyword.match(/^(.*?)\s*#\s*(\d+)$/);
+    if(hash&&parts.length===1){keyword=hash[1].trim();position=Number(hash[2]);}
+    parts.slice(1).forEach(function(part){
+      var p=part.trim(); if(!p)return;
+      var num=p.replace(/^#/,"");
+      if(/^\d+$/.test(num)){if(position===null)position=Number(num);else if(prev===null)prev=Number(num);}
+      else if(!location||location===defaults.location.trim())location=p;
+    });
+    if(!keyword)return;
+    out.push({id:uid(),keyword:keyword,category:defaults.category,
+      engine:defaults.category==="ai"?(defaults.engine.trim()||"Google AI Overview"):"",
+      location:location,position:position,prev:prev});
+  });
+  return out;
+}
+function keywordStats(kws){
+  function pos(k){return k.position==null?Infinity:k.position;}
+  return{total:kws.length,
+    first:kws.filter(function(k){return k.position===1;}).length,
+    top3:kws.filter(function(k){return pos(k)<=3;}).length,
+    top10:kws.filter(function(k){return pos(k)<=10;}).length,
+    gbp:kws.filter(function(k){return k.category==="gbp";}).length,
+    web:kws.filter(function(k){return k.category==="web";}).length,
+    ai:kws.filter(function(k){return k.category==="ai";}).length};
+}
+function statDef(key){
+  for(var i=0;i<STAT_DEFS.length;i++)if(STAT_DEFS[i].key===key)return STAT_DEFS[i];
+  return{key:key,label:key};}
+function statCardLabel(card){
+  var label=(card.label||"").trim();
+  if(label)return label;
+  return card.kind==="builtin"?statDef(card.key).label:"Custom stat";}
+function statCardIsManual(card){
+  return card.kind==="builtin"&&card.manual!=null&&String(card.manual).trim()!=="";}
+function statCardValue(card,stats){
+  if(card.kind==="custom")return (card.value||"").trim()||"—";
+  return statCardIsManual(card)?String(card.manual).trim():String(stats[card.key]);}
+function visibleStatCards(){
+  return (data.statCards||[]).filter(function(card){return card.enabled;});}
+function syncStatDisplay(){
+  (data.statCards||[]).forEach(function(card){
+    if(card.kind==="builtin")data.display.stats[card.key]=!!card.enabled;});}
+function groupKeywords(kws){
+  var groups=[];
+  function add(title,list){if(list.length)groups.push({title:title,keywords:list});}
+  function byLoc(list){var m={},order=[];
+    list.forEach(function(k){var key=(k.location||"").trim()||"All locations";
+      if(!m[key]){m[key]=[];order.push(key);} m[key].push(k);});
+    return order.map(function(key){return[key,m[key]];});}
+  function sorted(list){return list.slice().sort(function(a,b){
+    return (a.position==null?9999:a.position)-(b.position==null?9999:b.position);});}
+  byLoc(kws.filter(function(k){return k.category==="gbp";})).forEach(function(e){
+    add("Search Result Visibility (GBP) — "+e[0],sorted(e[1]));});
+  byLoc(kws.filter(function(k){return k.category==="web";})).forEach(function(e){
+    add("Web Ranked Keywords — "+e[0],sorted(e[1]));});
+  var engines={},eorder=[];
+  kws.filter(function(k){return k.category==="ai";}).forEach(function(k){
+    var key=(k.engine||"").trim()||"AI Engine";
+    if(!engines[key]){engines[key]=[];eorder.push(key);} engines[key].push(k);});
+  eorder.forEach(function(engine){
+    byLoc(engines[engine]).forEach(function(e){
+      add(e[0]==="All locations"?"AI Visibility — "+engine:
+        "AI Visibility — "+engine+" ("+e[0]+")",sorted(e[1]));});});
+  return groups;
+}
+function chunk(arr,size){var out=[];for(var i=0;i<arr.length;i+=size)out.push(arr.slice(i,i+size));return out.length?out:[[]];}
+function categoryOfSection(id){
+  if(id==="ai-overview")return"ai";
+  if(id.indexOf("gbp")===0)return"gbp";
+  return"web";}
+function reportTitle(){
+  return (data.client.name.trim()||"Untitled client")+" — "+
+    (data.client.reportTitle.trim()||"Monthly Report")+
+    (data.client.month?" ("+data.client.month+")":"");}
+
+/* ============ Report pages (shared by preview, print and export) ============ */
+function fs(px){return (px/11.23).toFixed(3)+"cqw";}
+function buildPages(forExport){
+  var b=data.branding,c=data.client,stats=keywordStats(data.keywords);
+  var logoScale=Math.max(0.3,Math.min(2.5,(Number(b.logoSize)||100)/100));
+  function logoDim(base){return (base*logoScale).toFixed(2)+"cqw";}
+  var logoSrc=effectiveLogo(b);
+  var freeLogo=!!logoSrc&&b.logoDisplay!=="name"&&b.logoPlacement==="free";
+  var stdLogo=!!logoSrc&&b.logoDisplay!=="name"&&!freeLogo;
+  var showName=!logoSrc||b.logoDisplay!=="logo";
+  var pages=[],pageNo=0;
+  function floatLogo(kind){
+    if(!freeLogo)return "";
+    var kinds=b.logoPageKinds||{};
+    if(kinds[kind]===false)return "";
+    var x=Math.max(0,Math.min(100,Number(b.logoX==null?50:b.logoX)));
+    var y=Math.max(0,Math.min(100,Number(b.logoY==null?14:b.logoY)));
+    return '<img '+(forExport?"":'class="logo-float" data-logo-float="1" draggable="false" title="Drag to move the logo" ')+
+      'src="'+esc(logoSrc)+'" alt="'+esc(b.agency||"Agency logo")+'" style="position:absolute;z-index:6;left:'+x+
+      "%;top:"+y+"%;transform:translate(-50%,-50%);max-height:"+logoDim(8)+";max-width:"+logoDim(30)+
+      ';object-fit:contain">';
+  }
+  function shell(label,inner,bare,kind){
+    pageNo++;var n=pageNo;
+    var brand='<span style="display:inline-flex;align-items:center;gap:1.4cqw;min-width:0">'+
+      (stdLogo?'<img src="'+esc(logoSrc)+'" alt="'+esc(b.agency||"Agency logo")+'" style="max-height:'+logoDim(4.2)+';max-width:'+logoDim(22)+';object-fit:contain">':"")+
+      (showName?'<span style="font-size:'+fs(19)+';font-weight:700;color:'+b.primary+'">'+esc(b.agency||"Your Agency")+"</span>":"")+"</span>";
+    var head=bare?"":'<div style="flex:none;display:flex;justify-content:space-between;align-items:center;gap:2cqw;margin-bottom:2.2cqw;min-height:3.4cqw">'+
+      brand+
+      '<span style="font-size:'+fs(13)+';color:'+b.muted+'">'+esc(c.name||"Client")+" · "+esc(c.month)+"</span></div>";
+    return{label:label,html:'<section class="rpage" style="background:'+b.bg+";color:"+b.text+
+      ";font-family:"+fontStack(b.font)+'"><div style="position:absolute;inset:0;padding:3.6cqw 4.5cqw 4.2cqw;display:flex;flex-direction:column">'+
+      head+'<div style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column">'+inner+"</div>"+
+      '<div style="flex:none;display:flex;justify-content:space-between;font-size:'+fs(12)+";color:"+b.muted+';padding-top:1.4cqw"><span>'+
+      esc(b.agency)+"</span><span>"+n+"</span></div></div>"+
+      floatLogo(kind||"content")+
+      '<div style="position:absolute;left:0;right:0;bottom:0;height:0.7cqw;background:linear-gradient(90deg,'+
+      b.primary+","+b.accent+')"></div></section>'};
+  }
+  function heading(text,sub){
+    return '<div style="flex:none;margin-bottom:2cqw"><h2 style="font-size:'+fs(b.headingSize)+
+      ";line-height:1.12;font-weight:800;color:"+b.primary+';margin:0">'+esc(text)+"</h2>"+
+      (sub?'<p style="font-size:'+fs(b.bodySize)+";color:"+b.muted+';margin:0.7cqw 0 0">'+esc(sub)+"</p>":"")+"</div>";}
+  /* Frame style chosen in Branding / Screenshots. The frame always fills its
+     grid cell, so every screenshot on the page has identical dimensions;
+     the image itself is contained inside (never stretched, never cropped). */
+  function shotFrameStyle(){
+    switch(b.shotStyle){
+      case "sharp":return "border-radius:0;border:1px solid "+b.muted+"66;background:#fff";
+      case "round":return "border-radius:2.6cqw;border:1px solid "+b.muted+"55;background:#fff";
+      case "border":return "border-radius:0.7cqw;border:0.45cqw solid "+b.primary+";background:#fff";
+      case "shadow":return "border-radius:1cqw;border:none;background:#fff;box-shadow:0 1.2cqw 3cqw rgba(0,0,0,.45)";
+      case "polaroid":return "border-radius:0.4cqw;border:none;background:#fff;padding:1.1cqw 1.1cqw 2.4cqw;box-shadow:0 1cqw 2.6cqw rgba(0,0,0,.4)";
+      case "none":return "border-radius:0;border:none;background:transparent";
+      default:return "border-radius:1cqw;border:1px solid "+b.muted+"55;background:#fff";
+    }}
+  function shotFigure(shot,reserveCaption){
+    var cap=[shot.keyword,shot.caption].filter(Boolean).join(" — ");
+    var capSize=Math.max(12,b.bodySize-2);
+    return '<figure style="margin:0;height:100%;min-height:0;min-width:0;display:flex;flex-direction:column">'+
+      '<div style="flex:1;min-height:0;width:100%;overflow:hidden;box-sizing:border-box;'+shotFrameStyle()+'">'+
+      '<img src="'+esc(shot.src)+'" alt="'+esc(cap||"Report screenshot")+'" style="display:block;width:100%;height:100%;object-fit:contain"></div>'+
+      (reserveCaption
+        ?'<figcaption style="flex:none;height:'+(capSize/11.23*2.7).toFixed(2)+'cqw;overflow:hidden;font-size:'+
+          fs(capSize)+";line-height:1.3;color:"+b.muted+
+          ';text-align:center;margin-top:0.8cqw;word-break:break-word">'+esc(cap)+"</figcaption>"
+        :"")+"</figure>";}
+  /* Layout for a chosen screenshots-per-page count. When a section spans
+     several pages the grid stays the chosen size on every page (last page
+     included), so dimensions are uniform throughout; a section that fits on
+     one page uses just the cells it needs, so a single GSC screenshot still
+     fills the page instead of shrinking to a quarter. */
+  function shotGrid(shots,perPage,totalGroups){
+    var n=Math.max(1,Math.min(4,perPage||shots.length||1));
+    var cells=(totalGroups>1)?n:Math.max(1,Math.min(n,shots.length));
+    var cols=cells===4?2:cells;
+    var rows=cells===4?2:1;
+    var reserveCaption=shots.some(function(sh){return sh.keyword||sh.caption;});
+    return '<div style="flex:1;min-height:0;width:100%;display:grid;grid-template-columns:repeat('+cols+
+      ',minmax(0,1fr));grid-template-rows:repeat('+rows+',minmax(0,1fr));gap:1.8cqw">'+
+      shots.map(function(sh){return shotFigure(sh,reserveCaption);}).join("")+"</div>";}
+  function sectionPerPage(section){
+    var own=section?Math.round(Number(section.shotsPerPage)||0):0;
+    if(own>=1&&own<=4)return own;
+    return Math.max(1,Math.min(4,Math.round(Number(b.snapsPerPage)||2)));}
+
+  if(data.display.cover)pages.push(shell("Cover",
+    '<div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:1.6cqw">'+
+    (stdLogo?'<img src="'+esc(logoSrc)+'" alt="'+esc(b.agency||"Agency logo")+'" style="max-height:'+logoDim(9)+';max-width:'+logoDim(34)+';object-fit:contain;margin-bottom:2cqw">':"")+
+    (showName&&b.agency?'<div style="font-size:'+fs(24)+";font-weight:800;color:"+b.primary+'">'+esc(b.agency)+"</div>":"")+
+    '<div style="font-size:'+fs(b.headingSize*1.7)+';font-weight:800;line-height:1.05">'+
+      esc(c.name||"Your Business Name")+"</div>"+
+    '<div style="font-size:'+fs(b.headingSize*1.05)+";font-weight:700;color:"+b.primary+'">'+
+      esc(c.reportTitle||"Monthly Report")+(c.month?" — "+esc(c.month):"")+"</div>"+
+    (c.tagline?'<p style="font-size:'+fs(b.bodySize+3)+";color:"+b.muted+';margin:0;max-width:75cqw">'+esc(c.tagline)+"</p>":"")+
+    '<div style="font-size:'+fs(b.bodySize)+";color:"+b.muted+';display:grid;gap:0.5cqw;margin-top:1.5cqw">'+
+      (c.website?"<span>Website: "+esc(c.website)+"</span>":"")+
+      (c.gbpLink?"<span>Google Business Profile: "+esc(c.gbpLink)+"</span>":"")+
+      (c.location?"<span>"+esc(c.location)+"</span>":"")+"</div></div>",true,"cover"));
+
+  var shownCards=visibleStatCards();
+  var totalCard=(data.statCards||[]).filter(function(card){
+    return card.kind==="builtin"&&card.key==="total";})[0];
+  var detailRows=[["Business Name",c.name],["Business Type",c.type],["Location",c.location],
+    ["Phone",c.phone],["Website",c.website],["Google Business Profile",c.gbpLink],
+    ["Reviews",c.reviews],
+    ["Total Keywords Tracked",(totalCard&&totalCard.enabled)
+      ?statCardValue(totalCard,stats):""]]
+    .filter(function(r){return (r[1]||"").trim()!=="";});
+  var anyStat=shownCards.length>0;
+  if(data.display.businessDetails)pages.push(shell("Business Details",
+    heading("Business Details",c.month)+
+    '<div style="display:grid;grid-template-columns:'+(anyStat?"1.25fr 1fr":"1fr")+
+      ';gap:3.5cqw;flex:1;min-height:0">'+
+    '<table style="border-collapse:collapse;font-size:'+fs(b.tableSize+2)+';align-self:start;width:100%"><tbody>'+
+    detailRows.map(function(r){
+      return "<tr>"+'<td style="padding:0.9cqw 1.2cqw 0.9cqw 0;color:'+b.muted+
+        ";border-bottom:1px solid "+b.muted+'33;white-space:nowrap;vertical-align:top">'+esc(r[0])+"</td>"+
+        '<td style="padding:0.9cqw 0;font-weight:600;border-bottom:1px solid '+b.muted+
+        '33;word-break:break-word">'+esc(r[1])+"</td></tr>";}).join("")+"</tbody></table>"+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.6cqw;align-content:start">'+
+    shownCards.map(function(card){
+      var value=statCardValue(card,stats);
+      var size=value.length>10?b.headingSize*0.55:value.length>6?b.headingSize*0.75:b.headingSize;
+      return '<div style="border:1px solid '+b.primary+"66;border-radius:1cqw;padding:1.5cqw;background:"+
+        b.primary+'14;min-width:0"><div style="font-size:'+fs(size)+";font-weight:800;color:"+b.primary+
+        ';line-height:1.05;word-break:break-word">'+esc(value)+'</div><div style="font-size:'+fs(13)+";color:"+b.muted+
+        ';margin-top:0.5cqw;word-break:break-word">'+esc(statCardLabel(card))+"</div></div>";}).join("")+"</div></div>",false,"details"));
+
+  function keywordPages(){
+    var out=[];
+    groupKeywords(data.keywords.filter(function(k){return data.display.keywordTables[k.category];}))
+    .forEach(function(group){
+      var chunks=chunk(group.keywords,12);
+      chunks.forEach(function(rows,i){
+        out.push(shell(group.title,
+          heading(group.title,chunks.length>1?"Page "+(i+1)+" of "+chunks.length:c.month)+
+          (function(){
+            var cols=visibleTableColumns();
+            var headRow='<tr style="background:'+b.primary+';color:#fff;text-align:left">'+
+              cols.map(function(col){
+                return '<th style="padding:0.8cqw 1cqw;word-break:break-word'+(col.width?";width:"+col.width:"")+'">'+
+                  esc(tableColumnLabel(col.key))+"</th>";}).join("")+"</tr>";
+            var bodyRows=rows.map(function(k,idx){
+              var change=(k.position!=null&&k.prev!=null)?k.prev-k.position:null;
+              var changeHtml=change===null?"—":change===0?"No change":
+                change>0?"▲ "+change:"▼ "+Math.abs(change);
+              var changeColor=(change===null||change===0)?b.muted:change>0?"#2fbf71":"#e05252";
+              var cells={
+                num:'<td style="padding:0.65cqw 1cqw;color:'+b.muted+'">'+(i*12+idx+1)+"</td>",
+                keyword:'<td style="padding:0.65cqw 1cqw;font-weight:600;word-break:break-word">'+esc(k.keyword)+"</td>",
+                location:'<td style="padding:0.65cqw 1cqw;color:'+b.muted+'">'+
+                  esc(k.category==="ai"&&k.engine?k.engine:(k.location||"—"))+"</td>",
+                position:'<td style="padding:0.65cqw 1cqw;font-weight:800;color:'+b.primary+'">'+
+                  (k.position!=null?"#"+k.position:"—")+"</td>",
+                change:'<td style="padding:0.65cqw 1cqw;font-weight:700;color:'+changeColor+'">'+changeHtml+"</td>"};
+              return '<tr style="background:'+(idx%2?b.primary+"12":"transparent")+
+                ";border-bottom:1px solid "+b.muted+'2e">'+
+                cols.map(function(col){return cells[col.key];}).join("")+"</tr>";
+            }).join("");
+            return '<table style="border-collapse:collapse;width:100%;font-size:'+fs(b.tableSize)+
+              '"><thead>'+headRow+"</thead><tbody>"+bodyRows+"</tbody></table>";
+          })(),false,"tables"));
+      });
+    });
+    return out;
+  }
+
+  /* Keyword screenshots: exact keyword sequence, each labelled with its keyword. */
+  function keywordShotPages(){
+    var paired=data.keywords.filter(function(k){return k.screenshot;});
+    if(!paired.length)return[];
+    var snapsSection=data.sections.filter(function(sec){return sec.id==="snaps";})[0];
+    var perPage=sectionPerPage(snapsSection);
+    var groups=chunk(paired,perPage);
+    return groups.map(function(group,i){
+      var shots=group.map(function(k){
+        var meta=[CATEGORY_LABEL[k.category],
+          k.category==="ai"?(k.engine||""):k.location,
+          k.position!=null?"Position #"+k.position:""].filter(Boolean).join(" · ");
+        return{src:k.screenshot,keyword:k.keyword,caption:meta};});
+      return shell("Keyword Position Snaps",
+        heading("Keyword Position Snaps",
+          [c.month,groups.length>1?"("+(i+1)+"/"+groups.length+")":""].filter(Boolean).join(" "))+
+        shotGrid(shots,perPage,groups.length),false,"content");
+    });
+  }
+
+  function sectionPages(section){
+    var shots=data.shots.filter(function(s){return s.sectionId===section.id;});
+    var perPage=sectionPerPage(section);
+    if(section.kind==="text"){
+      var paras=section.body.trim()?section.body.split(/\n{2,}/).map(function(p){
+        return '<p style="font-size:'+fs(b.bodySize+2)+';line-height:1.6;margin:0;white-space:pre-line">'+
+          esc(p)+"</p>";}).join(""):"";
+      var textGroups=shots.length?chunk(shots,perPage):[[]];
+      return textGroups.map(function(group,i){
+        return shell(section.title||"Untitled Page",
+          heading(section.title||"Untitled Page",
+            [section.month||c.month,textGroups.length>1?"("+(i+1)+"/"+textGroups.length+")":""]
+              .filter(Boolean).join(" "))+
+          (i===0&&paras?'<div style="flex:none;display:grid;gap:1.4cqw;max-width:82cqw;margin-bottom:1.6cqw">'+paras+"</div>":"")+
+          (group.length?shotGrid(group,perPage,textGroups.length):""),false,"content");});
+    }
+    if(!shots.length)return[];
+    var groups=chunk(shots,perPage);
+    return groups.map(function(group,i){
+      return shell(section.title,
+        heading(section.title,[section.month||c.month,groups.length>1?"("+(i+1)+"/"+groups.length+")":""]
+          .filter(Boolean).join(" "))+
+        shotGrid(group,perPage,groups.length)+
+        (section.body.trim()?'<p style="flex:none;max-height:'+(b.bodySize/11.23*4.6).toFixed(2)+
+          'cqw;overflow:hidden;font-size:'+fs(b.bodySize)+";line-height:1.5;color:"+b.muted+
+          ';margin:1.6cqw 0 0">'+esc(section.body)+"</p>":""),false,"content");
+    });
+  }
+
+  var inserted=false;
+  data.sections.forEach(function(section){
+    if(!section.enabled)return;
+    if(section.id==="snaps"&&!inserted){
+      pages=pages.concat(keywordPages()).concat(keywordShotPages());inserted=true;}
+    pages=pages.concat(sectionPages(section));
+  });
+  if(!inserted)pages=pages.concat(keywordPages()).concat(keywordShotPages());
+
+  if(data.display.thankYou)pages.push(shell("Thank You",
+    '<div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:1.8cqw">'+
+    (stdLogo?'<img src="'+esc(logoSrc)+'" alt="'+esc(b.agency||"Agency logo")+'" style="max-height:'+logoDim(10)+';max-width:'+logoDim(36)+';object-fit:contain">':"")+
+    '<div style="font-size:'+fs(b.headingSize*1.5)+";font-weight:800;color:"+b.primary+'">Thank You</div>'+
+    (b.tagline?'<p style="font-size:'+fs(b.bodySize+3)+";color:"+b.muted+';margin:0">'+esc(b.tagline)+"</p>":"")+
+    '<div style="font-size:'+fs(b.bodySize+1)+';display:grid;gap:0.6cqw">'+
+      (b.agency?"<span style=\"font-weight:700\">"+esc(b.agency)+"</span>":"")+
+      (b.phone?"<span>"+esc(b.phone)+"</span>":"")+
+      (b.email?"<span>"+esc(b.email)+"</span>":"")+
+      (b.website?"<span>"+esc(b.website)+"</span>":"")+
+      (b.address?'<span style="color:'+b.muted+'">'+esc(b.address)+"</span>":"")+
+    "</div></div>",true,"thankyou"));
+  return pages;
+}
+
+function renderPreview(){
+  var pages=buildPages();
+  document.getElementById("page-count").textContent=
+    pages.length?pages.length+(pages.length===1?" page":" pages")+" · A4 landscape":"";
+  document.getElementById("preview").innerHTML=pages.length
+    ?pages.map(function(p,i){
+        return '<div class="page-label">'+(i+1)+". "+esc(p.label)+"</div>"+p.html;}).join("")
+    :'<div class="empty">Every page is hidden right now.<br>Turn pages back on in the Pages tab.</div>';
+}
+function buildExportHtml(){
+  var pages=buildPages(true);
+  return "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"+
+    "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"+
+    "<meta name=\"color-scheme\" content=\"light\">"+
+    "<title>"+esc(reportTitle())+"</title><style>"+
+    "*{box-sizing:border-box;margin:0;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}"+
+    "html,body{background:#222;font-family:"+fontStack(data.branding.font)+"}"+
+    ".rpage{position:relative;width:297mm;height:209.5mm;margin:8mm auto;overflow:hidden;"+
+    "container-type:inline-size;page-break-after:always;break-after:page;"+
+    "page-break-inside:avoid;break-inside:avoid}"+
+    ".rpage:last-child{page-break-after:auto;break-after:auto}"+
+    "@page{size:A4 landscape;margin:0}"+
+    "@media print{html,body{background:#fff}.rpage{margin:0}}"+
+    "</style></head><body>"+pages.map(function(p){return p.html;}).join("\n")+"</body></html>";
+}
+function download(filename,content,type){
+  var blob=new Blob([content],{type:type||"text/html"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=filename;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+}
+function fileSlug(){return reportTitle().replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-")||"report";}
+
+/* ============ Editor UI ============ */
+var TABS=[["client","1 · Client"],["branding","2 · Branding"],["keywords","3 · Keywords"],
+  ["shots","4 · Screenshots"],["pages","5 · Pages"],["preview","6 · Preview / Export"]];
+function field(label,path,value,placeholder,span){
+  return '<label class="field'+(span?" span2":"")+'">'+esc(label)+
+    '<input type="text" data-bind="'+path+'" value="'+esc(value)+'" placeholder="'+esc(placeholder||"")+
+    '" aria-label="'+esc(label)+'"></label>';}
+function toggle(label,path,checked,count){
+  return '<label class="toggle"><input type="checkbox" data-toggle="'+path+'"'+(checked?" checked":"")+
+    ' aria-label="Show '+esc(label)+'"><span class="'+(checked?"":"off")+'">'+esc(label)+"</span>"+
+    (count!=null?'<span class="count">'+esc(count)+"</span>":"")+"</label>";}
+
+function clientTab(){
+  var c=data.client;
+  return '<section class="card"><h2>Client &amp; report details</h2>'+
+  '<p class="hint">These fill the cover and Business Details page. The summary stat cards fetch their numbers automatically from the Keywords tab — add, remove or manually edit them in the Pages tab.</p>'+
+  '<div class="grid2">'+
+  field("Client / business name","client.name",c.name,"e.g. Your Business Name")+
+  field("Report title","client.reportTitle",c.reportTitle,"Monthly Report")+
+  field("Report month","client.month",c.month,"e.g. November 2025")+
+  field("Tagline (cover)","client.tagline",c.tagline,"e.g. Growing your local visibility")+
+  field("Website","client.website",c.website,"https://yourwebsite.com")+
+  field("GBP link","client.gbpLink",c.gbpLink,"Google Business Profile URL")+
+  field("Location","client.location",c.location,"e.g. Your City, State")+
+  field("Business type","client.type",c.type,"e.g. Local service business")+
+  field("Phone","client.phone",c.phone,"(555) 000-0000")+
+  field("Reviews","client.reviews",c.reviews,"e.g. 4.9 ★ (212 reviews)")+
+  "</div></section>";
+}
+
+function perPageOptions(selected,includeDefault){
+  var opts=includeDefault
+    ?'<option value="0"'+(!selected?" selected":"")+">Use global setting ("+
+      data.branding.snapsPerPage+" per page)</option>":"";
+  [1,2,3,4].forEach(function(n){
+    opts+='<option value="'+n+'"'+(selected===n?" selected":"")+">"+n+
+      (n===1?" screenshot":" screenshots")+" per page</option>";});
+  return opts;}
+function shotStyleOptions(selected){
+  return SHOT_STYLES.map(function(st){
+    return '<option value="'+st.id+'"'+(selected===st.id?" selected":"")+">"+st.name+"</option>";}).join("");}
+function brandingTab(){
+  var b=data.branding;
+  var presets=PRESETS.map(function(p){
+    return '<button type="button" class="preset" data-action="preset" data-id="'+p.id+
+      '" aria-pressed="'+(b.preset===p.id)+'"><span class="sw"><i style="background:'+p.bg+
+      '"></i><i style="background:'+p.primary+'"></i><i style="background:'+p.accent+
+      '"></i></span><span>'+p.name+"</span></button>";}).join("");
+  var colors=[["Background","bg"],["Primary","primary"],["Accent","accent"],["Text","text"],["Muted text","muted"]]
+    .map(function(pair){
+      return "<label>"+pair[0]+'<input type="color" data-color="'+pair[1]+'" value="'+b[pair[1]]+
+        '" aria-label="'+pair[0]+' color"></label>';}).join("");
+  var fonts=FONTS.map(function(f){
+    return '<option value="'+f.id+'"'+(b.font===f.id?" selected":"")+">"+f.name+"</option>";}).join("");
+  function slider(label,key,min,max){
+    return '<div class="slider"><label>'+label+"<span>"+b[key]+'px</span></label>'+
+      '<input type="range" min="'+min+'" max="'+max+'" value="'+b[key]+'" data-slider="'+key+
+      '" aria-label="'+label+'"></div>';}
+  return '<section class="card"><h2>Agency branding</h2>'+
+  '<p class="hint">Your logo, colors and fonts apply to every page of the report.</p>'+
+  '<div class="grid2">'+
+  field("Agency / brand name","branding.agency",b.agency,"e.g. Your Agency Name")+
+  field("Agency tagline","branding.tagline",b.tagline,"Shown on the thank-you page")+
+  field("Agency phone","branding.phone",b.phone,"(555) 000-0000")+
+  field("Agency email","branding.email",b.email,"hello@youragency.com")+
+  field("Agency website","branding.website",b.website,"https://youragency.com")+
+  field("Agency address","branding.address",b.address,"Your City, State")+
+  "</div>"+
+  '<h3>Logo</h3><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">'+
+  (b.logo?'<span class="'+(b.logoVersion==="nobg"&&b.logoNoBg?"checker":"")+'" style="display:inline-flex;border:1px solid var(--border);border-radius:9px;padding:8px;background:var(--surface)"><img src="'+esc(effectiveLogo(b))+'" alt="Agency logo preview" style="height:'+Math.round(52*(Number(b.logoSize)||100)/100)+'px;max-width:260px;object-fit:contain"></span>':"")+
+  '<button type="button" class="btn" data-action="pick-logo">'+(b.logo?"Replace logo":"Upload logo")+"</button>"+
+  (b.logo?'<button type="button" class="btn danger" data-action="remove-logo">Remove</button>':"")+
+  "</div>"+
+  (b.logo?
+    '<div style="display:grid;gap:14px;margin-top:14px;max-width:640px">'+
+    '<div><div style="font-size:.86rem;font-weight:600;color:var(--dim);margin-bottom:7px">Show in the report</div>'+
+    '<div class="seg" role="radiogroup" aria-label="Show logo, name, or both">'+
+    [["logo","Logo only"],["name","Name only"],["both","Logo + name"]].map(function(o){
+      return '<label><input type="radio" name="logo-display" value="'+o[0]+'"'+
+        (b.logoDisplay===o[0]?" checked":"")+">"+o[1]+"</label>";}).join("")+
+    '</div><p class="hint" style="margin:7px 0 0">Applies to the header and cover. Choose <b>Logo + name</b> to keep both together.</p></div>'+
+    '<div class="slider"><label>Logo size in report<span>'+(Number(b.logoSize)||100)+'%</span></label>'+
+    '<div style="display:flex;gap:8px;align-items:center">'+
+    '<button type="button" class="iconbtn" data-action="logo-smaller" aria-label="Decrease logo size">−</button>'+
+    '<input type="range" min="40" max="220" step="5" value="'+(Number(b.logoSize)||100)+'" data-slider="logoSize" aria-label="Logo size" style="flex:1">'+
+    '<button type="button" class="iconbtn" data-action="logo-bigger" aria-label="Increase logo size">+</button>'+
+    "</div></div>"+
+    '<div><div style="font-size:.86rem;font-weight:600;color:var(--dim);margin-bottom:7px">Logo background</div>'+
+    (b.logoNoBg
+      ?'<div class="seg" role="radiogroup" aria-label="Use original logo or background-removed logo">'+
+        [["original","Original logo"],["nobg","Background removed"]].map(function(o){
+          return '<label><input type="radio" name="logo-version" value="'+o[0]+'"'+
+            (b.logoVersion===o[0]?" checked":"")+">"+o[1]+"</label>";}).join("")+
+        "</div>"
+      :'<button type="button" class="btn small" data-action="logo-remove-bg">Remove logo background</button>')+
+    '<div class="slider" style="margin-top:10px"><label>Background removal strength<span>'+ui.logoTolerance+'</span></label>'+
+    '<input type="range" min="8" max="90" step="2" value="'+ui.logoTolerance+'" id="logo-tolerance" aria-label="Background removal strength"></div>'+
+    (b.logoNoBg?'<button type="button" class="btn small" data-action="logo-remove-bg">Re-apply with this strength</button>':"")+
+    '<p class="hint" style="margin:7px 0 0">Background removal makes a solid white/light background transparent (best on a plain background). The original logo is always kept — switch between the two any time.</p></div>'+
+    "</div>"+
+    '<details class="group"'+(b.logoPlacement==="free"?" open":"")+'><summary>Logo placement — put it anywhere on any page</summary><div class="inner" style="display:grid;gap:14px">'+
+    '<div class="seg" role="radiogroup" aria-label="Logo placement">'+
+    [["standard","Standard (header & cover)"],["free","Free — anywhere on the page"]].map(function(o){
+      return '<label><input type="radio" name="logo-placement" value="'+o[0]+'"'+
+        (b.logoPlacement===o[0]?" checked":"")+">"+o[1]+"</label>";}).join("")+
+    "</div>"+
+    (b.logoDisplay==="name"
+      ?'<p class="hint" style="margin:0">“Name only” is selected above, so the logo is hidden. Choose <b>Logo only</b> or <b>Logo + name</b> to place the logo.</p>'
+      :b.logoPlacement==="free"
+      ?'<p class="hint" style="margin:0"><b>Drag the logo in the live preview</b> to any spot on the page — a fist cursor shows while dragging. Or tap a position below and fine-tune with the sliders. The same spot is used on every page you tick, in preview, print and export.</p>'+
+        '<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">'+
+        '<div><div style="font-size:.86rem;font-weight:600;color:var(--dim);margin-bottom:7px">Position</div>'+
+        '<div class="pospresets" role="group" aria-label="Logo position presets">'+
+        [[12,10,"↖ Top left"],[50,10,"↑ Top center"],[88,10,"↗ Top right"],
+         [12,50,"← Middle left"],[50,50,"● Center"],[88,50,"→ Middle right"],
+         [12,90,"↙ Bottom left"],[50,90,"↓ Bottom center"],[88,90,"↘ Bottom right"]].map(function(pr){
+          return '<button type="button" data-action="logo-preset" data-x="'+pr[0]+'" data-y="'+pr[1]+
+            '" aria-label="'+pr[2]+'" title="'+pr[2]+'">'+pr[2].split(" ")[0]+"</button>";}).join("")+
+        "</div></div>"+
+        '<div style="flex:1;min-width:220px;display:grid;gap:8px">'+
+        '<div class="slider"><label>Left ↔ Right<span>'+Math.round(b.logoX)+'%</span></label>'+
+        '<input type="range" min="0" max="100" step="1" value="'+Math.round(b.logoX)+'" data-logo-pos="logoX" aria-label="Logo horizontal position"></div>'+
+        '<div class="slider"><label>Top ↔ Bottom<span>'+Math.round(b.logoY)+'%</span></label>'+
+        '<input type="range" min="0" max="100" step="1" value="'+Math.round(b.logoY)+'" data-logo-pos="logoY" aria-label="Logo vertical position"></div>'+
+        "</div></div>"+
+        '<div><div style="font-size:.86rem;font-weight:600;color:var(--dim);margin-bottom:7px">Show the placed logo on</div>'+
+        '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:9px">'+
+        '<button type="button" class="btn small" data-action="logo-pages" data-id="all">All pages</button>'+
+        '<button type="button" class="btn small" data-action="logo-pages" data-id="cover">Cover only</button>'+
+        '<button type="button" class="btn small" data-action="logo-pages" data-id="thankyou">Thank-you only</button>'+
+        "</div>"+
+        '<div class="toggles two">'+
+        [["cover","Cover page"],["details","Business Details page"],["tables","Keyword tables"],
+         ["content","Screenshot & content pages"],["thankyou","Thank You page"]].map(function(o){
+          var on=(b.logoPageKinds||{})[o[0]]!==false;
+          return '<label class="toggle"><input type="checkbox" data-logo-page="'+o[0]+'"'+(on?" checked":"")+
+            ' aria-label="Show placed logo on '+o[1]+'"><span class="'+(on?"":"off")+'">'+o[1]+"</span></label>";}).join("")+
+        "</div></div>"
+      :'<p class="hint" style="margin:0">The logo sits in the page header, on the cover and on the thank-you page. Switch to <b>Free</b> to drag it to any spot and choose exactly which pages it appears on.</p>')+
+    "</div></details>"
+  :"")+
+  "<h3>Color scheme</h3>"+'<div class="presets">'+presets+"</div>"+
+  '<details class="group"><summary>Custom colors</summary><div class="inner"><div class="colors">'+
+  colors+"</div></div></details>"+
+  '<div class="grid2" style="margin-top:16px">'+
+  '<label class="field">Font style<select data-bind="branding.font" aria-label="Font style">'+fonts+"</select></label>"+
+  '<label class="field">Screenshots per page (all screenshot pages)<select data-bind-num="branding.snapsPerPage" aria-label="Screenshots per page">'+
+    perPageOptions(b.snapsPerPage,false)+
+  "</select></label></div>"+
+  '<div class="grid2" style="margin-top:12px">'+
+  '<label class="field">Screenshot frame style<select data-bind="branding.shotStyle" aria-label="Screenshot frame style">'+
+    shotStyleOptions(b.shotStyle)+"</select></label>"+
+  '<p class="hint" style="margin:0;align-self:end">Every screenshot is auto-fitted into equal-size cells — same dimensions, never stretched, whatever size you upload. A single page can use a different count from Pages → edit that page.</p>'+
+  "</div>"+
+  '<details class="group"><summary>Font sizes</summary><div class="inner" style="display:grid;gap:8px">'+
+  slider("Heading size","headingSize",26,56)+slider("Body text size","bodySize",12,24)+
+  slider("Table text size","tableSize",11,24)+"</div></details>"+
+  "</section>";
+}
+
+function positionControl(k,field,label){
+  var value=k[field];
+  var opts='<option value=""'+(value==null?" selected":"")+">— Not ranked</option>";
+  for(var n=1;n<=50;n++)opts+='<option value="'+n+'"'+(value===n?" selected":"")+">Position #"+n+"</option>";
+  if(value!=null&&value>50)opts+='<option value="'+value+'" selected>Position #'+value+"</option>";
+  return '<div class="posctl"><label>'+label+" — pick from list or type</label>"+
+    '<div class="pair"><select data-kw="'+field+'" data-pos-select="1" data-id="'+k.id+
+      '" aria-label="'+label+' dropdown for '+esc(k.keyword)+'">'+opts+"</select>"+
+    '<input type="number" min="1" data-kw="'+field+'" data-pos-manual="1" data-id="'+k.id+'" value="'+
+      (value==null?"":value)+'" placeholder="or type" aria-label="Type '+label.toLowerCase()+' for '+esc(k.keyword)+'">'+
+    "</div></div>";
+}
+function importPreviewHtml(){
+  var imp=ui.pendingImport; if(!imp)return "";
+  var counts=imp.breakdown||importBreakdown(imp.rows);
+  var catOptions=["gbp","web","ai"].map(function(cat){
+    return '<option value="'+cat+'"'+(ui.importCategory===cat?" selected":"")+">"+CATEGORY_LABEL[cat]+"</option>";}).join("");
+  /* Sample a few from each category so the preview shows the split, not
+     just the first group in the sheet. */
+  var sample=[];
+  if(imp.rows.length<=9)sample=imp.rows.slice();
+  else["gbp","web","ai",null].forEach(function(cat){
+    sample=sample.concat(imp.rows.filter(function(r){
+      return (r.category||null)===cat;}).slice(0,3));});
+  var previewRows=sample.map(function(r){
+    var meta=[r.engine,r.location].filter(Boolean).join(" · ");
+    return "<tr><td>"+esc(r.keyword)+"</td><td>"+(r.position!=null?"#"+r.position:"—")+
+      "</td><td>"+(r.prev!=null?"#"+r.prev:"—")+"</td><td>"+
+      esc(r.category?CATEGORY_LABEL[r.category]:"(default)")+
+      (meta?" · "+esc(meta):"")+"</td></tr>";}).join("");
+  var chips=["gbp","web","ai"].filter(function(cat){return counts[cat]>0;})
+    .map(function(cat){
+      return '<span class="chip"><b>'+counts[cat]+"</b> "+CATEGORY_LABEL[cat]+"</span>";}).join("")+
+    (counts.none?'<span class="chip"><b>'+counts.none+"</b> no category in sheet → "+
+      CATEGORY_LABEL[ui.importCategory]+" (default below)</span>":"");
+  var detected=counts.gbp+counts.web+counts.ai;
+  var needsLocation=imp.rows.some(function(r){
+    return (r.category||ui.importCategory)!=="ai"&&!r.location;});
+  var needsEngine=imp.rows.some(function(r){
+    return (r.category||ui.importCategory)==="ai"&&!r.engine;});
+  var sectionsLine=(imp.sections&&imp.sections.length)
+    ?"Headings detected in the sheet: <b>"+esc(imp.sections.slice(0,8).join(" · "))+"</b>"+
+      (imp.sections.length>8?" …":"")+". Each keyword goes to its own category automatically. "
+    :(imp.columnsUsed&&imp.columnsUsed.length
+      ?"Columns used: "+esc(imp.columnsUsed.join(", "))+". ":"");
+  var sheetsLine=(imp.sheets&&imp.sheets.length>1)
+    ?"Tabs read: <b>"+esc(imp.sheets.join(" · "))+"</b>. ":"";
+  return '<div class="importbox" role="region" aria-label="Sheet import preview">'+
+    "<h3>Sheet ready to import: "+esc(imp.fileName)+"</h3>"+
+    '<p class="hint" style="margin:0">Found <b>'+imp.rows.length+" keyword(s)</b>"+
+    (detected?" — "+esc(breakdownText(counts))+
+      (counts.none?", plus "+counts.none+" without a heading":""):"")+
+    (imp.withPos?", <b>"+imp.withPos+"</b> with a position already in the sheet":"")+
+    ". "+sheetsLine+sectionsLine+
+    "Keywords without a position can be set afterwards with the dropdown / type box on each keyword.</p>"+
+    (chips?'<div class="chips" style="margin:10px 0 2px">'+chips+"</div>":"")+
+    "<table><thead><tr><th>Keyword</th><th>Position</th><th>Previous</th><th>Category / Location</th></tr></thead>"+
+    "<tbody>"+previewRows+"</tbody></table>"+
+    (imp.rows.length>sample.length?'<p class="hint" style="margin:0 0 10px">…and '+(imp.rows.length-sample.length)+" more.</p>":"")+
+    ((counts.none||needsLocation||needsEngine)
+      ?'<div class="grid2">'+
+        (counts.none
+          ?'<label class="field">Default category (for the '+counts.none+' without a heading)<select id="import-category" aria-label="Default category for imported keywords">'+catOptions+"</select></label>"
+          :"")+
+        (needsEngine&&(!needsLocation||ui.importCategory==="ai")
+          ?'<label class="field">Default AI engine<input type="text" id="import-engine" list="ai-engines" value="'+esc(ui.importEngine)+'" aria-label="Default AI engine for imported keywords"></label>'
+          :"")+
+        (needsLocation
+          ?'<label class="field">Default location (for rows without one)<input type="text" id="import-location" value="'+esc(ui.importLocation)+'" placeholder="e.g. Your City, State" aria-label="Default location for imported keywords"></label>'
+          :"")+
+        "</div>"
+      :"")+
+    '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:14px">'+
+    '<button type="button" class="btn primary" data-action="import-confirm">Add '+imp.rows.length+" keywords</button>"+
+    (data.keywords.length?'<button type="button" class="btn" data-action="import-replace">Replace current '+data.keywords.length+" keywords</button>":"")+
+    '<button type="button" class="btn" data-action="import-cancel">Cancel</button>'+
+    "</div></div>";
+}
+function keywordsTab(){
+  var stats=keywordStats(data.keywords);
+  var paired=data.keywords.filter(function(k){return k.screenshot;}).length;
+  var list=data.keywords.filter(function(k){
+    if(ui.kwFilter!=="all"&&k.category!==ui.kwFilter)return false;
+    if(ui.kwSearch&&k.keyword.toLowerCase().indexOf(ui.kwSearch.toLowerCase())<0)return false;
+    return true;});
+  if(ui.kwSort==="position")list=list.slice().sort(function(a,b){
+    return (a.position==null?9999:a.position)-(b.position==null?9999:b.position);});
+  if(ui.kwSort==="az")list=list.slice().sort(function(a,b){return a.keyword.localeCompare(b.keyword);});
+  var catOptions=function(sel){return["gbp","web","ai"].map(function(cat){
+    return '<option value="'+cat+'"'+(sel===cat?" selected":"")+">"+CATEGORY_LABEL[cat]+"</option>";}).join("");};
+  var rows=list.map(function(k){
+    var idx=data.keywords.indexOf(k);
+    return '<div class="rowitem" data-kw-row="'+k.id+'"><div class="top">'+
+    '<button type="button" class="drag-handle" data-drag-handle="'+k.id+'" aria-label="Drag to reorder keyword '+
+      esc(k.keyword)+'" title="Drag to reorder">⠿</button>'+
+    '<span style="color:var(--dim);font-weight:700;font-size:.85rem;min-width:24px">'+(idx+1)+'.</span>'+
+    '<input type="text" data-kw="keyword" data-id="'+k.id+'" value="'+esc(k.keyword)+
+      '" aria-label="Keyword '+esc(k.keyword)+'">'+
+    '<button type="button" class="iconbtn" data-action="kw-up" data-id="'+k.id+'" aria-label="Move keyword up"'+
+      (idx===0?" disabled":"")+">↑</button>"+
+    '<button type="button" class="iconbtn" data-action="kw-down" data-id="'+k.id+'" aria-label="Move keyword down"'+
+      (idx===data.keywords.length-1?" disabled":"")+">↓</button>"+
+    '<button type="button" class="iconbtn danger" data-action="kw-delete" data-id="'+k.id+
+      '" aria-label="Delete keyword '+esc(k.keyword)+'">✕</button></div>'+
+    '<div class="kwgrid">'+
+    '<select data-kw="category" data-id="'+k.id+'" aria-label="Category for '+esc(k.keyword)+'">'+catOptions(k.category)+"</select>"+
+    (k.category==="ai"
+      ?'<input type="text" data-kw="engine" data-id="'+k.id+'" value="'+esc(k.engine)+
+        '" placeholder="AI engine" list="ai-engines" aria-label="AI engine for '+esc(k.keyword)+'">'
+      :'<input type="text" data-kw="location" data-id="'+k.id+'" value="'+esc(k.location)+
+        '" placeholder="Location" aria-label="Location for '+esc(k.keyword)+'">')+
+    "</div>"+
+    '<div class="posgrid">'+positionControl(k,"position","Position")+
+      positionControl(k,"prev","Previous position")+"</div>"+
+    '<div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap">'+
+    (k.screenshot
+      ?'<img src="'+esc(k.screenshot)+'" alt="Screenshot for '+esc(k.keyword)+
+        '" style="width:92px;height:58px;object-fit:contain;background:#fff;border:1px solid var(--border);border-radius:8px">'+
+        '<span class="chip">✓ Screenshot attached</span>'+
+        '<button type="button" class="btn small" data-action="kw-shot" data-id="'+k.id+'">Replace</button>'+
+        '<button type="button" class="btn small" data-action="kw-shot-paste" data-id="'+k.id+'" title="Copy a screenshot, then press Ctrl+V — no permission needed">Paste (Ctrl+V)</button>'+
+        '<button type="button" class="btn small danger" data-action="kw-shot-remove" data-id="'+k.id+'">Remove</button>'
+      :'<span style="color:var(--dim);font-size:.87rem">No screenshot yet</span>'+
+        '<button type="button" class="btn small" data-action="kw-shot" data-id="'+k.id+'">Attach screenshot</button>'+
+        '<button type="button" class="btn small" data-action="kw-shot-paste" data-id="'+k.id+'" title="Copy a screenshot, then press Ctrl+V — no permission needed">Paste screenshot (Ctrl+V)</button>')+
+    "</div></div>";}).join("");
+  return '<section class="card"><h2>Keywords</h2>'+
+  '<p class="hint">Paste or type <b>one keyword per line</b> — just the keyword, nothing else needed. After adding, set each position from the <b>dropdown</b> on the keyword, or type it in the small box beside it. (If your list already has positions like <b>keyword, 3</b>, those are still picked up automatically.) Each keyword can carry its own screenshot, shown in the report in this exact sequence. Reorder keywords by <b>dragging the ⠿ handle</b> (fist cursor while dragging) or with the ↑ ↓ arrows — the screenshot moves with its keyword.</p>'+
+  '<label class="field">Paste keywords<textarea id="bulk-text" rows="6" aria-label="Paste keywords, one per line" '+
+    'placeholder="best service near me\nlocal service provider\nservice company in your city">'+
+    esc(ui.bulkText)+"</textarea></label>"+
+  '<div class="grid2" style="margin-top:12px">'+
+  '<label class="field">Category for these keywords<select id="bulk-category" aria-label="Category for pasted keywords">'+
+    catOptions(ui.bulkCategory)+"</select></label>"+
+  (ui.bulkCategory==="ai"
+    ?'<label class="field">AI engine<input type="text" id="bulk-engine" list="ai-engines" value="'+
+      esc(ui.bulkEngine)+'" aria-label="AI engine name"></label>'
+    :'<label class="field">Location for these<input type="text" id="bulk-location" value="'+
+      esc(ui.bulkLocation)+'" placeholder="e.g. Your City, State" aria-label="Location for these keywords"></label>')+
+  "</div>"+
+  '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:14px">'+
+  '<button type="button" class="btn primary" data-action="kw-add">Add keywords</button>'+
+  '<button type="button" class="btn" data-action="kw-upload-sheet">Upload keyword sheet (CSV / Excel)</button>'+
+  '<button type="button" class="btn" data-action="kw-bulk-shots">Add screenshots in order</button>'+
+  (data.keywords.length
+    ?'<button type="button" class="btn danger" data-action="kw-clear">🗑 Delete all keywords</button>':"")+
+  "</div>"+
+  (ui.confirm==="kw-clear"&&data.keywords.length
+    ?'<div class="confirmbar" style="border-radius:11px;margin-top:12px">Delete all '+data.keywords.length+
+      ' keywords at once?'+(paired?' Their '+paired+' paired screenshot(s) will be deleted with them.':"")+
+      ' You can undo straight after. '+
+      '<button type="button" class="btn small danger" data-action="kw-clear-yes">Yes, delete all</button>'+
+      '<button type="button" class="btn small" data-action="confirm-cancel">Cancel</button></div>'
+    :"")+
+  (ui.deletedKeywords&&ui.deletedKeywords.length
+    ?'<div class="confirmbar" style="border-radius:11px;margin-top:12px">'+ui.deletedKeywords.length+
+      ' keyword(s) deleted. '+
+      '<button type="button" class="btn small primary" data-action="kw-undo">↩ Undo — restore them</button>'+
+      '<button type="button" class="btn small" data-action="kw-undo-dismiss">Dismiss</button></div>'
+    :"")+
+  '<p class="hint" style="margin-top:10px">Have a sheet? Upload a <b>.csv</b> or <b>.xlsx</b> file and all keywords are picked up automatically — positions too, if the sheet has them. If GBP, Web and AI keywords are all in one sheet under different headings (<b>GBP Keywords</b>, <b>Web Keywords</b>, <b>AI Overview</b>…), side by side, one section below another, or on separate tabs, the tool detects each heading and puts every keyword in its own category by itself. A sheet with no headings works too (first column keyword, second position).</p>'+
+  importPreviewHtml()+
+  keywordRefBannerHtml(true)+
+  '<div class="chips">'+visibleStatCards().map(function(card){
+      return '<span class="chip"><b>'+esc(statCardValue(card,stats))+"</b> "+
+        esc(statCardLabel(card))+(statCardIsManual(card)?" ✎ manual":"")+"</span>";}).join("")+
+    '<span class="chip"><b>'+paired+" / "+stats.total+"</b> screenshots paired</span>"+
+    '<button type="button" class="btn small" data-action="stat-edit">Edit stat cards — add / remove / manual values</button>'+
+    '<button type="button" class="btn small" data-action="table-edit">Table headings — rename / hide columns</button></div>'+
+  (data.keywords.length
+    ?'<div class="grid2" style="margin-bottom:14px">'+
+      '<label class="field">Search<input type="text" id="kw-search" value="'+esc(ui.kwSearch)+
+        '" placeholder="Search keywords…" aria-label="Search keywords"></label>'+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'+
+      '<label class="field">Category<select id="kw-filter" aria-label="Filter by category">'+
+        '<option value="all"'+(ui.kwFilter==="all"?" selected":"")+">All</option>"+catOptions(ui.kwFilter)+"</select></label>"+
+      '<label class="field">Sort view<select id="kw-sort" aria-label="Sort keywords">'+
+        [["added","Report sequence"],["position","By position"],["az","A–Z"]].map(function(o){
+          return '<option value="'+o[0]+'"'+(ui.kwSort===o[0]?" selected":"")+">"+o[1]+"</option>";}).join("")+
+      "</select></label></div></div>"+
+      (rows||'<div class="empty">No keywords match this search/filter.</div>')
+    :'<div class="empty">No keywords yet. Paste your GBP, Web or AI Engine keywords above and they will appear here as grouped ranking tables in the report.</div>')+
+  "</section>";
+}
+
+/* Keyword screenshot reference: keywords in exact report order, next one highlighted. */
+function firstUnpairedKeyword(){
+  return data.keywords.find(function(k){return !k.screenshot;})||null;}
+function refTargetKeyword(){
+  if(ui.shotTargetId){
+    var sel=data.keywords.find(function(k){return k.id===ui.shotTargetId;});
+    if(sel)return sel;
+    ui.shotTargetId=null;
+  }
+  return firstUnpairedKeyword();
+}
+function kwMeta(k){
+  return [k.position!=null?"Position #"+k.position:"Not ranked",
+    CATEGORY_LABEL[k.category]||k.category,
+    k.category==="ai"?(k.engine||""):(k.location||"")].filter(Boolean).join(" · ");
+}
+function keywordRefBannerHtml(compact){
+  var total=data.keywords.length;
+  if(compact&&!total)return "";
+  var done=data.keywords.filter(function(k){return k.screenshot;}).length;
+  var target=refTargetKeyword(),firstMissing=firstUnpairedKeyword();
+  var explicit=!!(ui.shotTargetId&&target&&target.id===ui.shotTargetId);
+  var pct=total?Math.round(done/total*100):0;
+  var head,sub;
+  if(!total){head="No keywords yet";
+    sub="Add or upload keywords in the Keywords tab — they will appear here in the same order, ready for their screenshots.";}
+  else if(!target){head="✓ All "+total+" keywords have screenshots";
+    sub=compact?"Use Replace on any keyword below to change its screenshot."
+      :"Click any keyword in the list below to replace its screenshot.";}
+  else if(explicit){head=(target.screenshot?"Replace screenshot for #":"Screenshot target: #")+
+      (data.keywords.indexOf(target)+1)+" — "+esc(target.keyword);
+    sub="Press Ctrl+V / ⌘V to paste the screenshot for this keyword"+
+      (compact?", or use Attach on that keyword below.":", or upload it with the buttons below.")+
+      " After adding, the target moves to the next keyword without a screenshot."+
+      (firstMissing&&firstMissing.id!==target.id
+        ?" First missing: #"+(data.keywords.indexOf(firstMissing)+1)+" — "+esc(firstMissing.keyword)+".":"");}
+  else{head="Next screenshot: #"+(data.keywords.indexOf(target)+1)+" — "+esc(target.keyword);
+    sub=compact?"Press Ctrl+V / ⌘V to paste this keyword's screenshot, use “Add screenshots in order” above, or Attach / Paste on that keyword below. After adding, the next paste goes to the following keyword automatically."
+      :"Press Ctrl+V / ⌘V to paste this keyword's screenshot, or upload it below. Click any keyword in the list to choose a different target. After adding, the next paste automatically goes to the following keyword.";}
+  var bulkStart=explicit?target:firstMissing;
+  var bulkNote=(total&&bulkStart)
+    ?'<p class="kwref-note"><b>Add many in order:</b> the first image goes to #'+
+      (data.keywords.indexOf(bulkStart)+1)+" “"+esc(bulkStart.keyword)+
+      "”, the next image to the following keyword without a screenshot, and so on — exactly the order listed below.</p>"
+    :"";
+  var buttons=(!compact&&target)
+    ?'<div class="kwref-actions">'+
+      '<button type="button" class="btn primary small" data-action="ref-upload" data-id="'+target.id+'">'+
+        (target.screenshot?"Replace screenshot":"Upload screenshot")+
+        " for #"+(data.keywords.indexOf(target)+1)+"</button>"+
+      '<button type="button" class="btn small" data-action="ref-paste" data-id="'+target.id+'" title="Copy a screenshot, then press Ctrl+V — no permission needed">Paste screenshot (Ctrl+V)</button>'+
+      '<button type="button" class="btn small" data-action="kw-bulk-shots">Add many in order</button>'+
+      (explicit?'<button type="button" class="btn small" data-action="ref-clear">Back to next missing</button>':"")+
+      "</div>"
+    :"";
+  return '<div class="kwref-next"><div class="kwref-next-head">'+head+"</div>"+
+    '<p class="kwref-sub">'+sub+"</p>"+
+    (total?'<div class="kwref-progress"><span><b>'+done+" / "+total+"</b> screenshots added</span>"+
+      (total-done?'<span>'+(total-done)+" still missing</span>":"")+"</div>"+
+      '<div class="progress" role="progressbar" aria-label="Keyword screenshots added" aria-valuemin="0" aria-valuemax="'+
+      total+'" aria-valuenow="'+done+'"><i style="width:'+pct+'%"></i></div>':"")+
+    bulkNote+buttons+"</div>";
+}
+function keywordRefHtml(){
+  var total=data.keywords.length;
+  var done=data.keywords.filter(function(k){return k.screenshot;}).length;
+  if(!total)return '<div class="kwref" id="kwref-panel"><div class="kwref-head">'+
+    "<h3>Keyword screenshots — in order</h3></div>"+keywordRefBannerHtml(false)+
+    '<button type="button" class="btn" data-action="tab" data-id="keywords">Add keywords</button></div>';
+  var target=refTargetKeyword(),firstMissing=firstUnpairedKeyword();
+  var explicit=!!(ui.shotTargetId&&target&&target.id===ui.shotTargetId);
+  var filters=[["all","All ("+total+")"],["missing","Missing ("+(total-done)+")"],
+    ["added","Added ("+done+")"]].map(function(f){
+      return '<button type="button" data-action="ref-filter" data-id="'+f[0]+
+        '" aria-pressed="'+(ui.refFilter===f[0])+'">'+f[1]+"</button>";}).join("");
+  var rows=data.keywords.map(function(k,i){return{k:k,i:i};})
+    .filter(function(e){
+      if(ui.refFilter==="missing")return !e.k.screenshot;
+      if(ui.refFilter==="added")return !!e.k.screenshot;
+      return true;})
+    .map(function(e){
+      var k=e.k,isTarget=!!(target&&k.id===target.id);
+      var isFirstMissing=!!(firstMissing&&k.id===firstMissing.id);
+      var pill=isTarget?(explicit?"▶ Target":"▶ Next up")
+        :k.screenshot?"✓ Added":isFirstMissing?"○ Next missing":"○ Missing";
+      var pillClass=isTarget?"next":k.screenshot?"ok":"";
+      return '<button type="button" class="kwref-row'+(isTarget?" next":"")+
+        (isTarget&&explicit?" selected":"")+'" data-action="ref-select" data-id="'+k.id+
+        '" aria-pressed="'+isTarget+'" aria-label="Select keyword '+(e.i+1)+" "+
+        esc(k.keyword)+" as the screenshot target — "+
+        (k.screenshot?"screenshot added":"no screenshot yet")+'">'+
+        '<span class="kwref-num">#'+(e.i+1)+"</span>"+
+        (k.screenshot?'<img class="kwref-thumb" src="'+esc(k.screenshot)+'" alt="">'
+          :'<span class="kwref-thumb empty">No shot</span>')+
+        '<span class="kwref-main"><span class="kwref-name">'+esc(k.keyword)+"</span>"+
+        '<span class="kwref-meta">'+esc(kwMeta(k))+"</span></span>"+
+        '<span class="pill '+pillClass+'">'+pill+"</span></button>";}).join("");
+  return '<div class="kwref" id="kwref-panel"><div class="kwref-head">'+
+    "<h3>Keyword screenshots — in order</h3>"+
+    '<div class="ref-filters" role="group" aria-label="Filter keyword reference list">'+filters+"</div></div>"+
+    '<p class="hint" style="margin:8px 0 0">Same order as your keyword list. Click a keyword to make it the target for the next paste or upload — or drop images onto this panel to add them in order.</p>'+
+    keywordRefBannerHtml(false)+
+    (rows?'<div class="kwref-list">'+rows+"</div>"
+      :'<div class="empty">'+(ui.refFilter==="missing"
+          ?"Nothing missing — every keyword has a screenshot."
+          :"No screenshots added yet.")+"</div>")+
+    "</div>";
+}
+
+function shotsTab(){
+  var sections=data.sections;
+  if(!ui.shotSection||!sections.some(function(s){return s.id===ui.shotSection;}))
+    ui.shotSection=sections.length?sections[0].id:"";
+  var opts=sections.map(function(s){
+    return '<option value="'+s.id+'"'+(ui.shotSection===s.id?" selected":"")+">"+esc(s.title)+"</option>";}).join("");
+  var cards=data.shots.map(function(shot,i){
+    return '<div class="shot"><img src="'+esc(shot.src)+'" alt="'+esc(shot.keyword||shot.caption||"Screenshot")+'">'+
+    '<div class="kwgrid">'+
+    '<select data-shot="sectionId" data-id="'+shot.id+'" aria-label="Screenshot section">'+
+      sections.map(function(s){return '<option value="'+s.id+'"'+(shot.sectionId===s.id?" selected":"")+">"+esc(s.title)+"</option>";}).join("")+"</select>"+
+    '<select data-shot="category" data-id="'+shot.id+'" aria-label="Screenshot category">'+
+      ["gbp","web","ai"].map(function(cat){return '<option value="'+cat+'"'+(shot.category===cat?" selected":"")+">"+CATEGORY_LABEL[cat]+"</option>";}).join("")+"</select>"+
+    '<input type="text" data-shot="keyword" data-id="'+shot.id+'" value="'+esc(shot.keyword)+
+      '" placeholder="Keyword shown (optional)" aria-label="Screenshot keyword">'+
+    '<input type="text" data-shot="caption" data-id="'+shot.id+'" value="'+esc(shot.caption)+
+      '" placeholder="Caption (optional)" aria-label="Screenshot caption">'+
+    "</div>"+
+    '<div class="actions">'+
+    '<button type="button" class="iconbtn" data-action="shot-up" data-id="'+shot.id+'" aria-label="Move screenshot up"'+(i===0?" disabled":"")+">↑</button>"+
+    '<button type="button" class="iconbtn" data-action="shot-down" data-id="'+shot.id+'" aria-label="Move screenshot down"'+(i===data.shots.length-1?" disabled":"")+">↓</button>"+
+    '<span style="flex:1"></span>'+
+    '<button type="button" class="btn small danger" data-action="shot-delete" data-id="'+shot.id+'">Delete</button>'+
+    "</div></div>";}).join("");
+  return '<section class="card"><h2>Screenshots</h2>'+
+  '<p class="hint">Keyword screenshots go against each keyword in the reference list below — same order as your keywords, so you always know which one is next. Section screenshots (GSC, GBP calls, directions…) are further down.</p>'+
+  '<div class="layoutbar"><h3>Screenshot layout</h3>'+
+  '<p class="hint" style="margin-bottom:10px">Choose how many screenshots sit on each page and how they are framed. Whatever size screenshot you add, it is auto-adjusted into equal-size cells — all the same dimensions, readable, never stretched or overlapping the text. For one page only (e.g. GSC at 1 per page), set its own count in Pages → edit that page.</p>'+
+  '<div class="grid2">'+
+  '<label class="field">Screenshots per page<select data-bind-num="branding.snapsPerPage" aria-label="Screenshots per page">'+
+    perPageOptions(data.branding.snapsPerPage,false)+"</select></label>"+
+  '<label class="field">Frame style — rounded, sharp, shadow…<select data-bind="branding.shotStyle" aria-label="Screenshot frame style">'+
+    shotStyleOptions(data.branding.shotStyle)+"</select></label>"+
+  "</div></div>"+
+  keywordRefHtml()+
+  "<h3>Section screenshots</h3>"+
+  (sections.length
+    ?'<label class="field" style="max-width:380px">Add new screenshots to<select id="shot-section" aria-label="Section for new screenshots">'+opts+"</select></label>"+
+      '<div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Upload screenshots" style="margin-top:14px">'+
+      "<strong>Drop section screenshots here</strong><br>or tap to choose files. While any keyword screenshot is still missing, Ctrl+V / ⌘V pastes to the next keyword above; once all keywords have screenshots, Ctrl+V pastes here.<br>"+
+      "They are laid out "+data.branding.snapsPerPage+" per landscape page in equal-size cells, without stretching or overlapping.</div>"
+    :'<div class="empty">There are no pages to put screenshots on yet — add one in the Pages tab first.</div>')+
+  (data.shots.length?'<div class="shots">'+cards+"</div>"
+    :'<p class="hint" style="margin-top:16px">No section screenshots yet. Screenshot pages only appear in the report once they have images, so a new report starts clean.</p>')+
+  "</section>";
+}
+
+function statManagerHtml(stats){
+  var cards=data.statCards||[];
+  var rows=cards.map(function(card,idx){
+    var builtin=card.kind==="builtin",manual=statCardIsManual(card);
+    var label=statCardLabel(card),value=statCardValue(card,stats);
+    var meta=!card.enabled
+      ?"Removed from the report — tick the box to add it back."
+      :builtin
+        ?(manual?"Manual value shown in the report. Automatic value right now: "+stats[card.key]+"."
+          :"Number is fetched automatically from your keywords. Type over it to set your own.")
+        :"Your own card — edit the label and value any time.";
+    var confirm=(ui.confirm==="stat:"+card.id)
+      ?'<div class="confirmbar" style="border-radius:11px;margin:-2px 0 10px">Remove the “'+
+        esc(label)+'” card for good? '+
+        '<button type="button" class="btn small danger" data-action="stat-remove-yes" data-id="'+card.id+'">Yes, remove</button>'+
+        '<button type="button" class="btn small" data-action="confirm-cancel">Cancel</button></div>'
+      :"";
+    return '<div class="statrow'+(card.enabled?"":" off")+'" data-stat-row="'+card.id+'">'+
+      '<input type="checkbox" data-stat-toggle="'+card.id+'"'+(card.enabled?" checked":"")+
+        ' aria-label="Show stat card '+esc(label)+' in the report" title="Show / remove this card">'+
+      '<div class="stat-main">'+
+        '<input type="text" data-stat-label="'+card.id+'" value="'+esc(card.label||"")+
+          '" placeholder="'+esc(builtin?statDef(card.key).label:"Stat label, e.g. Calls Generated")+
+          '" maxlength="60" aria-label="Label for stat card '+esc(label)+'">'+
+        '<div class="stat-meta" data-stat-meta>'+esc(meta)+"</div></div>"+
+      '<div class="stat-value">'+
+        '<input type="text" data-stat-value="'+card.id+'" value="'+esc(builtin?value:(card.value||""))+
+          '" placeholder="'+(builtin?"Auto: "+stats[card.key]:"e.g. 38 or 120+")+
+          '" maxlength="24" aria-label="Value for stat card '+esc(label)+
+          (builtin?" — type to override the automatic number":"")+'">'+
+        '<span class="stat-badge'+(manual?" manual":"")+'" data-stat-badge>'+
+          (builtin?(manual?"✎ Manual":"Auto"):"Custom")+"</span></div>"+
+      '<div class="stat-actions">'+
+        '<button type="button" class="iconbtn" data-action="stat-up" data-id="'+card.id+
+          '" aria-label="Move stat card '+esc(label)+' up"'+(idx===0?" disabled":"")+">↑</button>"+
+        '<button type="button" class="iconbtn" data-action="stat-down" data-id="'+card.id+
+          '" aria-label="Move stat card '+esc(label)+' down"'+
+          (idx===cards.length-1?" disabled":"")+">↓</button>"+
+        (builtin
+          ?'<button type="button" class="btn small" data-action="stat-reset" data-id="'+card.id+
+            '" data-stat-reset'+(manual?"":" hidden")+'>Reset to auto</button>'
+          :'<button type="button" class="iconbtn danger" data-action="stat-remove" data-id="'+card.id+
+            '" aria-label="Remove custom stat card '+esc(label)+'">✕</button>')+
+      "</div></div>"+confirm;}).join("");
+  return '<div id="stat-manager">'+rows+
+    '<button type="button" class="btn" data-action="stat-add-custom">+ Add your own stat card</button>'+
+    '<p class="hint" style="margin:10px 0 0">Tick a card to add it to the report, untick to remove it — nothing is deleted, so you can add it back any time. '+
+    'Numbers marked <b>Auto</b> update by themselves when keywords change; type your own value (like <b>120+</b>) and it becomes <b>✎ Manual</b> until you press <b>Reset to auto</b>. '+
+    'Clear a renamed label to bring its original name back, and use ↑ ↓ to reorder cards.</p></div>';
+}
+function tableColumnManagerHtml(){
+  var rows=TABLE_COLUMNS.map(function(col){
+    var c=(data.tableColumns||{})[col.key]||{label:"",show:true};
+    return '<div class="colrow'+(c.show?"":" off")+'">'+
+      '<input type="checkbox" data-table-col-toggle="'+col.key+'"'+(c.show?" checked":"")+
+        ' aria-label="Show '+esc(col.label)+' column in keyword tables" title="Show / hide this column">'+
+      '<div class="col-name"><input type="text" data-table-col-label="'+col.key+'" value="'+
+        esc(c.label||"")+'" placeholder="'+esc(col.label)+'" maxlength="40"'+
+        ' aria-label="Heading for the '+esc(col.label)+' column — type to rename it"></div>'+
+      '<span class="col-meta">'+(c.show?"Shown":"Hidden")+"</span></div>";}).join("");
+  return '<div id="table-columns">'+rows+
+    '<button type="button" class="btn small" data-action="table-cols-reset">Reset headings</button>'+
+    '<p class="hint" style="margin:10px 0 0">Type over a heading to rename it in the report — e.g. <b>Location</b> → <b>Area</b>, <b>Position</b> → <b>Rank</b>, <b>Change</b> → <b>Movement</b>. '+
+    'Untick a column to hide it from every keyword table; tick it again to bring it back. Clear a renamed heading to restore its original name.</p></div>';}
+function pagesTab(){
+  var d=data.display,stats=keywordStats(data.keywords);
+  var tableToggles=[["gbp","GBP keyword tables",stats.gbp],["web","Web keyword tables",stats.web],
+    ["ai","AI keyword tables",stats.ai]].map(function(row){
+      return toggle(row[1],"display.keywordTables."+row[0],d.keywordTables[row[0]],row[2]+" keywords");}).join("");
+  var rows=data.sections.map(function(section,idx){
+    var shots=data.shots.filter(function(s){return s.sectionId===section.id;}).length;
+    var kind=section.kind==="text"?"Text page":"Screenshot page";
+    var meta=kind+(shots?" · "+shots+(shots===1?" screenshot":" screenshots"):"");
+    var open=ui.openPage===section.id;
+    var hasContent=shots>0||(section.kind==="text"&&section.body.trim()!=="");
+    var html='<div class="pagerow"><div class="bar">'+
+      '<label><input type="checkbox" data-page-toggle="'+section.id+'"'+(section.enabled?" checked":"")+
+        ' aria-label="Include page '+esc(section.title)+'">'+
+        '<span class="title'+(section.enabled?"":" off")+'" style="'+(section.enabled?"":"color:var(--dim)")+'">'+
+        esc(section.title||"Untitled Page")+'</span><span class="meta">'+esc(meta)+"</span></label>"+
+      '<button type="button" class="iconbtn" data-action="page-edit" data-id="'+section.id+
+        '" aria-label="Edit page '+esc(section.title)+'" aria-expanded="'+open+'">'+(open?"▾":"✎")+"</button>"+
+      '<button type="button" class="iconbtn" data-action="page-up" data-id="'+section.id+
+        '" aria-label="Move page '+esc(section.title)+' up"'+(idx===0?" disabled":"")+">↑</button>"+
+      '<button type="button" class="iconbtn" data-action="page-down" data-id="'+section.id+
+        '" aria-label="Move page '+esc(section.title)+' down"'+
+        (idx===data.sections.length-1?" disabled":"")+">↓</button>"+
+      '<button type="button" class="iconbtn danger" data-action="page-remove" data-id="'+section.id+
+        '" data-content="'+(hasContent?"1":"")+'" aria-label="Remove page '+esc(section.title)+'">✕</button>'+
+      "</div>";
+    if(ui.confirm==="page:"+section.id){
+      html+='<div class="confirmbar">Remove “'+esc(section.title)+'”?'+
+        (shots?" Its "+shots+" screenshot(s) will be removed too.":"")+
+        ' <button type="button" class="btn small danger" data-action="page-remove-yes" data-id="'+section.id+'">Yes, remove</button>'+
+        '<button type="button" class="btn small" data-action="confirm-cancel">Cancel</button></div>';
+    }
+    if(open){
+      html+='<div class="edit"><div class="grid2">'+
+        '<label class="field">Page title<input type="text" data-page="title" data-id="'+section.id+
+          '" value="'+esc(section.title)+'" placeholder="Page title" aria-label="Page title"></label>'+
+        '<label class="field">Month label<input type="text" data-page="month" data-id="'+section.id+
+          '" value="'+esc(section.month)+'" placeholder="Month label" aria-label="Page month label"></label>'+
+        "</div>"+
+        '<label class="field" style="margin-top:12px">'+(section.kind==="text"?"Page text":"Note under screenshots (optional)")+
+        '<textarea rows="'+(section.kind==="text"?7:3)+'" data-page="body" data-id="'+section.id+
+          '" aria-label="Text for page '+esc(section.title)+'" placeholder="'+
+          (section.kind==="text"?"Write the page content here. Leave a blank line between paragraphs."
+            :"A short note shown under this page's screenshots.")+'">'+esc(section.body)+"</textarea></label>"+
+        (section.kind!=="text"
+          ?'<label class="field" style="margin-top:12px;max-width:380px">Screenshots per page for this page'+
+            '<select data-page-perpage="'+section.id+'" aria-label="Screenshots per page for '+esc(section.title)+'">'+
+            perPageOptions(section.shotsPerPage||0,true)+"</select></label>"+
+            '<p class="hint" style="margin:10px 0 0">Add screenshots for this page in the Screenshots tab — choose “'+
+            esc(section.title)+'” there. Empty screenshot pages stay out of the report.'+
+            (section.id==="snaps"?" This count also applies to the keyword screenshot pages.":"")+"</p>"
+          :"")+
+        "</div>";
+    }
+    return html+"</div>";}).join("");
+  return '<section class="card"><h2>Pages</h2>'+
+  '<p class="hint">Show or hide anything — hiding never deletes your data, it only leaves it out of the preview and export. Add your own text or screenshot pages, rename, reorder or remove them.</p>'+
+  "<h3 style=\"margin-top:0\">Main pages</h3>"+
+  '<div class="toggles two">'+
+  toggle("Cover page","display.cover",d.cover)+
+  toggle("Business Details page","display.businessDetails",d.businessDetails)+
+  toggle("Thank You page","display.thankYou",d.thankYou)+
+  "</div>"+
+  "<h3>Summary stat cards</h3>"+statManagerHtml(stats)+
+  "<h3>Keyword ranking tables</h3>"+'<div class="toggles">'+tableToggles+"</div>"+
+  "<h3>Table column headings — rename or hide</h3>"+tableColumnManagerHtml()+
+  "<h3>Report pages</h3>"+rows+
+  '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:14px">'+
+  '<button type="button" class="btn" data-action="page-add-text">+ Add text page</button>'+
+  '<button type="button" class="btn" data-action="page-add-shots">+ Add screenshot page</button>'+
+  '<button type="button" class="btn" data-action="show-all">Show everything again</button>'+
+  "</div></section>";
+}
+
+function previewTab(){
+  var pages=buildPages();
+  return '<section class="card"><h2>Preview &amp; export</h2>'+
+  '<p class="hint">'+esc(reportTitle())+" · "+pages.length+(pages.length===1?" page":" pages")+
+  ', A4 landscape. The full report is in the preview '+(window.innerWidth>=1024?"beside":"below")+' this panel.</p>'+
+  '<div class="exportbar">'+
+  '<button type="button" class="btn primary" data-action="export-html">Download report (HTML)</button>'+
+  '<button type="button" class="btn" data-action="print">Print / Save as PDF</button>'+
+  "</div>"+
+  '<p class="hint">For a PDF: choose Print / Save as PDF, set paper to A4, orientation Landscape, margins None. The report colors and dark background are forced to print, so the PDF matches this preview — if your browser still shows a white page, tick <b>“Background graphics”</b> in the print dialog (under More settings) once and it will stay on.</p>'+
+  "<h3>Backup</h3>"+
+  '<p class="hint">Your work saves automatically in this browser. Download a backup to move it to another computer or keep a copy per client/month.</p>'+
+  '<div class="exportbar">'+
+  '<button type="button" class="btn" data-action="export-json">Download backup (.json)</button>'+
+  '<button type="button" class="btn" data-action="import-json">Restore backup</button>'+
+  "</div></section>";
+}
+
+function renderEditor(){
+  document.getElementById("tabs").innerHTML=TABS.map(function(t){
+    return '<button type="button" data-action="tab" data-id="'+t[0]+'" aria-pressed="'+
+      (tab===t[0])+'">'+t[1]+"</button>";}).join("");
+  document.getElementById("layout").className="layout"+(tab==="preview"?" full":"");
+  document.getElementById("toolbar-actions").innerHTML=
+    ui.confirm==="new-report"
+      ?'<span style="font-weight:600;font-size:.9rem">Start a new report? Current work will be cleared. </span>'+
+        '<button type="button" class="btn small danger" data-action="new-report-yes">Yes, start new</button> '+
+        '<button type="button" class="btn small" data-action="confirm-cancel">Cancel</button>'
+      :'<button type="button" class="btn small" data-action="new-report">New report</button>';
+  var html=tab==="client"?clientTab():tab==="branding"?brandingTab():
+    tab==="keywords"?keywordsTab():tab==="shots"?shotsTab():
+    tab==="pages"?pagesTab():previewTab();
+  document.getElementById("editor").innerHTML=html;
+}
+function refresh(structural){
+  if(structural)renderEditor();
+  renderPreview();save();
+}
+
+/* ============ Images: downscale in-browser so the file works offline ============ */
+function processImage(file,maxDim,keepPng){
+  return new Promise(function(resolve,reject){
+    var url=URL.createObjectURL(file),img=new Image();
+    img.onload=function(){
+      URL.revokeObjectURL(url);
+      var scale=Math.min(1,maxDim/Math.max(img.naturalWidth,img.naturalHeight));
+      var w=Math.max(1,Math.round(img.naturalWidth*scale));
+      var h=Math.max(1,Math.round(img.naturalHeight*scale));
+      var canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+      var ctx=canvas.getContext("2d");
+      if(!keepPng){ctx.fillStyle="#ffffff";ctx.fillRect(0,0,w,h);}
+      ctx.drawImage(img,0,0,w,h);
+      resolve(keepPng?canvas.toDataURL("image/png"):canvas.toDataURL("image/jpeg",0.85));
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);reject(new Error("image"));};
+    img.src=url;
+  });
+}
+function imageFiles(fileList){
+  return Array.prototype.filter.call(fileList||[],function(f){
+    return f.type&&f.type.indexOf("image/")===0;});
+}
+var pendingShotKeyword=null;   /* keyword id awaiting an attach/paste */
+var pendingBulkShots=false;
+var pendingBulkStartId=null;   /* keyword id bulk upload starts from, if selected */
+function addSectionShots(files){
+  if(!files.length)return;
+  if(!ui.shotSection){notice("Add a page first (Pages tab), then add screenshots to it.");return;}
+  Promise.all(files.map(function(f){return processImage(f,1600,false);}))
+  .then(function(srcs){
+    srcs.forEach(function(src){
+      data.shots.push({id:uid(),src:src,sectionId:ui.shotSection,
+        category:categoryOfSection(ui.shotSection),keyword:"",caption:""});});
+    refresh(true);
+    notice(srcs.length+(srcs.length===1?" screenshot":" screenshots")+" added.");
+  }).catch(function(){notice("One of those files could not be read as an image.");});
+}
+function scrollRefToTarget(){
+  setTimeout(function(){
+    var list=document.querySelector(".kwref-list");
+    var row=document.querySelector(".kwref-row.next");
+    if(list&&row)list.scrollTop=Math.max(0,row.offsetTop-8);
+  },40);
+}
+function nextNotice(){
+  var next=firstUnpairedKeyword();
+  return next?" Next: #"+(data.keywords.indexOf(next)+1)+" “"+next.keyword+"”."
+    :" All keywords now have screenshots ✓";
+}
+function attachToKeyword(id,src){
+  var k=data.keywords.find(function(x){return x.id===id;});
+  if(!k)return;
+  var n=data.keywords.indexOf(k)+1;
+  k.screenshot=src;pendingShotKeyword=null;ui.shotTargetId=null;refresh(true);
+  scrollRefToTarget();
+  notice("Screenshot attached to #"+n+" “"+k.keyword+"”."+nextNotice());
+}
+function bulkAssignShots(files,startId){
+  if(!files.length)return;
+  var startIdx=startId?data.keywords.findIndex(function(k){return k.id===startId;}):-1;
+  var targets=startIdx>=0
+    ?data.keywords.slice(startIdx).filter(function(k){return k.id===startId||!k.screenshot;})
+    :data.keywords.filter(function(k){return !k.screenshot;});
+  if(!targets.length){notice("Every keyword already has a screenshot. Click a keyword in the reference list to replace its screenshot.");return;}
+  var startN=data.keywords.indexOf(targets[0])+1;
+  Promise.all(files.map(function(f){return processImage(f,1600,false);}))
+  .then(function(srcs){
+    var n=Math.min(srcs.length,targets.length);
+    for(var i=0;i<n;i++)targets[i].screenshot=srcs[i];
+    pendingShotKeyword=null;ui.shotTargetId=null;refresh(true);scrollRefToTarget();
+    notice(n+" screenshot(s) paired in keyword order from #"+startN+
+      (srcs.length>n?". "+(srcs.length-n)+" extra image(s) had no keyword left.":"")+
+      "."+nextNotice());
+  }).catch(function(){notice("One of those files could not be read as an image.");});
+}
+function pasteForKeyword(id){
+  /* Deliberately no navigator.clipboard.read(): that API asks the browser
+     for clipboard permission again and again. The standard paste event
+     (Ctrl+V / ⌘V) needs no permission, so this button only selects the
+     keyword and the next Ctrl+V lands on it. Upload/drag-and-drop remain
+     as fallbacks. */
+  pendingShotKeyword=id;ui.shotTargetId=id;pendingBulkShots=false;
+  var k=data.keywords.find(function(x){return x.id===id;});
+  renderEditor();scrollRefToTarget();
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  notice("Now press Ctrl+V / ⌘V to paste — it attaches to “"+(k?k.keyword:"")+
+    "”. No permission prompt: pasting this way never asks.");
+}
+
+/* ============ Keyword sheet import (CSV / Excel .xlsx, fully offline) ============ */
+function parsePositionValue(v){
+  if(v==null)return null;
+  var s=String(v).trim().toLowerCase();
+  if(!s||s==="-"||s==="—"||s==="–"||s==="not ranked"||s==="nr"||s==="n/a"||s==="na"||
+     s==="none"||s==="not in top 100"||s.charAt(0)===">")return null;
+  var m=s.match(/position\s*#?\s*(\d+)/)||s.match(/#\s*(\d+)/)||s.match(/^(\d+)(?:\.0+)?(?:st|nd|rd|th)?\.?$/);
+  if(!m&&s.length<=12)m=s.match(/(\d+)/);
+  if(!m)return null;
+  var n=Number(m[1]);
+  return n>=1&&n<=1000?n:null;
+}
+var AI_ENGINE_PATTERNS=[["chatgpt","ChatGPT"],["chat gpt","ChatGPT"],["gemini","Gemini"],
+  ["perplexity","Perplexity"],["copilot","Copilot"],["claude","Claude"],
+  ["ai overview","Google AI Overview"],["google ai","Google AI Overview"],
+  ["meta ai","Meta AI"],["grok","Grok"]];
+function engineInText(s){
+  var lower=String(s||"").toLowerCase();
+  for(var i=0;i<AI_ENGINE_PATTERNS.length;i++)
+    if(lower.indexOf(AI_ENGINE_PATTERNS[i][0])>=0)return AI_ENGINE_PATTERNS[i][1];
+  return "";
+}
+function categoryInText(s){
+  var lower=String(s||"").toLowerCase();
+  if(engineInText(lower))return "ai";
+  if(/\bgbp\b|\bgmb\b|google business profile|google my business|business profile|google maps|local pack|map pack/.test(lower))return "gbp";
+  if(/\bai\b|artificial intelligence|\bllm\b/.test(lower))return "ai";
+  if(/\bweb\b|website|organic|google search|\bserp\b|search engine/.test(lower))return "web";
+  if(/\bmaps?\b|\blocal\b/.test(lower))return "gbp";
+  if(/\bseo\b/.test(lower))return "web";
+  return null;
+}
+var HEADING_FILLER={keyword:1,keywords:1,ranking:1,rankings:1,rank:1,ranks:1,result:1,results:1,
+  visibility:1,tracked:1,tracking:1,list:1,report:1,monthly:1,position:1,positions:1,search:1,
+  term:1,terms:1,query:1,queries:1,phrase:1,phrases:1,for:1,in:1,at:1,the:1,and:1,of:1,on:1,
+  google:1,engine:1,engines:1,overview:1,profile:1,business:1,my:1,local:1,maps:1,map:1,pack:1,
+  web:1,website:1,organic:1,ai:1,gbp:1,gmb:1,serp:1,seo:1,llm:1,artificial:1,intelligence:1,
+  chatgpt:1,chat:1,gpt:1,gemini:1,perplexity:1,copilot:1,claude:1,grok:1,meta:1,
+  january:1,february:1,march:1,april:1,may:1,june:1,july:1,august:1,september:1,october:1,
+  november:1,december:1,jan:1,feb:1,mar:1,apr:1,jun:1,jul:1,aug:1,sep:1,sept:1,oct:1,nov:1,dec:1};
+var HEADING_STOP={best:1,top:1,near:1,me:1,cheap:1,affordable:1,how:1,what:1,why:1,when:1,
+  where:1,who:1,service:1,services:1,company:1,provider:1,providers:1,contractor:1,
+  contractors:1,expert:1,experts:1,nearby:1,price:1,cost:1,review:1,reviews:1};
+function headingRemainder(text){
+  var cleaned=String(text||"").replace(/\([^)]*\)/g," ");
+  return cleaned.split(/[^A-Za-z0-9]+/).filter(Boolean).filter(function(t){
+    return !HEADING_FILLER[t.toLowerCase()]&&!/^\d+$/.test(t);});
+}
+function isLocationLikeTokens(tokens,original){
+  if(!tokens.length||tokens.length>4)return false;
+  if(tokens.some(function(t){return HEADING_STOP[t.toLowerCase()];}))return false;
+  if(/,\s*[A-Za-z]{2}\b/.test(String(original||"")))return true;
+  return tokens.every(function(t){return /^[A-Z]/.test(t);});
+}
+/* Is this text a category heading like "GBP Keywords", "Web Keywords — Murrieta, CA",
+   "Google Business Profile Rankings", "AI Overview Keywords (ChatGPT)"?
+   Returns {category,engine,location,label} or null. Deliberately strict so an
+   ordinary keyword that merely contains "local"/"web"/"ai" is not mistaken
+   for a heading. */
+function headingCategoryInfo(text){
+  var raw=String(text||"").trim().replace(/\s+/g," ")
+    .replace(/[:：]+$/,"").replace(/^\d+\s*[.)]\s*/,"");
+  if(!raw||raw.length>80)return null;
+  var category=categoryInText(raw);
+  if(!category)return null;
+  var engine=category==="ai"?engineInText(raw):"";
+  var location="",work=raw;
+  var paren=raw.match(/\(([^)]+)\)/);
+  if(paren){
+    var inside=paren[1].trim(),outside=raw.replace(paren[0]," ").trim();
+    if(categoryInText(outside)===category){
+      work=outside;
+      if(inside.length<=40&&categoryInText(inside)!==category&&!engineInText(inside))
+        location=inside.replace(/^(location|city|area)\s*[:\-–]\s*/i,"").trim();
+    }else if(categoryInText(inside)===category){
+      work=inside;
+      var outTokens=headingRemainder(outside);
+      if(isLocationLikeTokens(outTokens,outside))location=outTokens.join(" ");
+    }
+  }
+  if(!location){
+    var segs=work.split(/\s*[-–—|:•·]\s*/).filter(Boolean);
+    if(segs.length>1){
+      var catSeg=null,others=[];
+      segs.forEach(function(seg){
+        if(!catSeg&&categoryInText(seg)===category)catSeg=seg;else others.push(seg);});
+      if(catSeg){
+        work=catSeg;
+        var other=others.join(" - ").trim();
+        var otherTokens=headingRemainder(other);
+        if(other&&otherTokens.length&&otherTokens.length<=5&&
+           !/^(notes?|summary|total)\b/i.test(other)&&
+           !otherTokens.some(function(t){return HEADING_STOP[t.toLowerCase()];}))
+          location=other.replace(/^(location|city|area)\s*[:\-–]\s*/i,"").trim();
+      }
+    }
+  }
+  var tokens=headingRemainder(work);
+  if(tokens.some(function(t){return HEADING_STOP[t.toLowerCase()];}))return null;
+  if(!tokens.length)return{category:category,engine:engine,location:location,label:raw};
+  if(tokens.length>4)return null;
+  var lower=work.toLowerCase();
+  var hasCue=/keyword|ranking|rankings|visibility|results|tracked|\blist\b/.test(lower)||
+    /\bgbp\b|\bgmb\b|business profile|google maps|ai overview|chatgpt|chat gpt|gemini|perplexity|copilot|claude|website|organic/.test(lower);
+  if(!hasCue&&!isLocationLikeTokens(tokens,work))return null;
+  if(!location&&isLocationLikeTokens(tokens,work))location=tokens.join(" ");
+  return{category:category,engine:engine,location:location,label:raw};
+}
+function parseCategoryValue(v){
+  if(v==null)return null;
+  var s=String(v).trim();
+  if(!s||s.length>40)return null;
+  var info=headingCategoryInfo(s);
+  return info?{category:info.category,engine:info.engine}:null;
+}
+function locationHeadingInfo(text){
+  var raw=String(text||"").trim().replace(/\s+/g," ").replace(/[:：]+$/,"");
+  if(!raw||raw.length>60)return null;
+  var m=raw.match(/^(?:location|city|area|target location|service area)\s*[:\-–—]\s*(.+)$/i);
+  if(m&&m[1].split(/\s+/).length<=5)return{location:m[1].trim(),label:raw};
+  m=raw.match(/^(.+?),\s*([A-Za-z]{2})\.?(?:\s+(?:keywords?|rankings?|results?))?$/i);
+  if(m){
+    var city=m[1].trim(),words=city.split(/\s+/);
+    if(words.length<=3&&!categoryInText(city)&&
+       !words.some(function(w){return HEADING_STOP[w.toLowerCase()];})){
+      var capitalized=words.every(function(w){return /^[A-Z]/.test(w);});
+      if(capitalized||words.length<=2)
+        return{location:city+", "+m[2].toUpperCase(),label:raw};
+    }
+    return null;
+  }
+  m=raw.match(/^(.+?)\s+(?:location|area)$/i);
+  if(m){
+    var w2=m[1].trim().split(/\s+/);
+    if(w2.length<=3&&w2.every(function(w){return /^[A-Z]/.test(w);}))
+      return{location:m[1].trim(),label:raw};
+  }
+  return null;
+}
+function isGenericHeading(text){
+  var raw=String(text||"").trim();
+  if(!raw||raw.length>60||categoryInText(raw))return false;
+  if(!/keyword|ranking|visibility|search|report/i.test(raw))return false;
+  return headingRemainder(raw).length===0;
+}
+function isStrongCategoryHeading(text){
+  var raw=String(text||"").trim();
+  return /keyword|ranking|rankings|visibility|results/i.test(raw)||
+    headingRemainder(raw).length===0||!!engineInText(raw);
+}
+/* What job does this header cell do? Returns {role,explicit,category,engine,
+   location,label} or null. A bare category/engine/location cell ("GBP",
+   "ChatGPT", "Murrieta, CA") is marked keyword/maybePosition here and is
+   resolved against the data underneath it when the header row is built:
+   text below = keyword column, numbers below = position column. */
+function columnHeaderInfo(cell){
+  var raw=String(cell||"").trim().replace(/\s+/g," ");
+  if(!raw||raw.length>70)return null;
+  var h=raw.toLowerCase().replace(/[^a-z0-9]/g,"");
+  if(/^(sno|srno|serialno|serial|no|number|index|id|url|link|landingpage|notes?|remarks?|volume|searchvolume|competition|cpc|difficulty|clicks|impressions|ctr|traffic)$/.test(h))
+    return{role:"ignore",label:raw};
+  var catInfo=headingCategoryInfo(raw);
+  var locInfo=!catInfo?locationHeadingInfo(raw):null;
+  function fromCat(role){
+    return{role:role,category:catInfo?catInfo.category:null,
+      engine:catInfo?catInfo.engine:"",location:catInfo?catInfo.location:"",label:raw};}
+  if(/^(prev|previous|lastmonth|prior|old)$/.test(h)||
+     ((h.indexOf("previous")>=0||h.indexOf("prev")===0||h.indexOf("lastmonth")>=0||
+       h.indexOf("oldposition")>=0||h.indexOf("oldrank")>=0||h.indexOf("priorposition")>=0)&&
+      /(position|rank|pos|month)$/.test(h)))
+    return fromCat("prev");
+  if(/^(category|type|source|channel|platform|keywordcategory|keywordtype|group|section|keywordgroup)$/.test(h))
+    return{role:"category",label:raw};
+  if(/^(location|city|area|region|targetlocation|targetcity|targetarea|servicelocation|servicearea|locationname|cityname)$/.test(h))
+    return{role:"location",label:raw};
+  if(/^(engine|aiengine|aitool|tool|aiplatform|enginename)$/.test(h))
+    return{role:"engine",label:raw};
+  var explicitKeyword=h.indexOf("keyword")>=0||h.indexOf("searchterm")>=0||
+    /^(searchquery|searchqueries|query|queries|term|terms|phrase|phrases)$/.test(h);
+  if(explicitKeyword&&!/^(keywordposition|keywordsposition|keywordrank|keywordsrank|keywordranking)$/.test(h)){
+    var kw=fromCat("keyword");kw.explicit=true;
+    if(!kw.location&&locInfo)kw.location=locInfo.location;
+    return kw;
+  }
+  if(/^(position|rank|ranking|pos|current|currentposition|currentrank|positionnow|ranknow|googleposition|serpposition|keywordposition|keywordrank)$/.test(h)||
+     (catInfo&&/(position|rank|ranking|pos)/.test(h)))
+    return fromCat("position");
+  var posLoc=raw.match(/^(.+?)\s+(?:position|rank|ranking)$/i);
+  if(posLoc){
+    var plTokens=headingRemainder(posLoc[1]);
+    if(isLocationLikeTokens(plTokens,posLoc[1]))
+      return{role:"position",category:null,engine:"",location:plTokens.join(" "),label:raw};
+  }
+  if(locInfo)return{role:"maybePosition",category:null,engine:"",location:locInfo.location,label:raw};
+  if(catInfo){var bare=fromCat("keyword");bare.explicit=false;return bare;}
+  return null;
+}
+function columnNumericRatio(peekRows,col){
+  var vals=[];
+  (peekRows||[]).slice(0,10).forEach(function(r){
+    var v=(r[col]||"").trim();if(v)vals.push(v);});
+  if(!vals.length)return 0;
+  var numeric=vals.filter(function(v){
+    return parsePositionValue(v)!=null||/^(not ranked|nr|n\/a|na|-)$/i.test(v);}).length;
+  return numeric/vals.length;
+}
+function columnTextRatio(peekRows,col){
+  var vals=[];
+  (peekRows||[]).slice(0,10).forEach(function(r){
+    var v=(r[col]||"").trim();if(v)vals.push(v);});
+  if(!vals.length)return 0;
+  var text=vals.filter(function(v){return parsePositionValue(v)==null;}).length;
+  return text/vals.length;
+}
+/* Decide whether a row is a column-header row. Handles the classic single
+   table (Keyword | Position | Category …) and side-by-side groups
+   (GBP Keywords | Position | Web Keywords | Position | AI Keywords …). */
+function analyzeHeaderRow(row,peekRows){
+  var infos=row.map(columnHeaderInfo);
+  var nonEmpty=row.filter(function(c){return c!=="";}).length;
+  if(!nonEmpty)return null;
+  var headerCount=0,unknownNumeric=false;
+  row.forEach(function(cell,col){
+    if(cell==="")return;
+    if(infos[col]||/^[A-Za-z]{2}$/.test(cell))headerCount++;
+    else if(parsePositionValue(cell)!=null&&cell.length<=12)unknownNumeric=true;
+  });
+  var kwCols=[];
+  infos.forEach(function(info,col){if(info&&info.role==="keyword")kwCols.push(col);});
+  if(!kwCols.length){
+    /* "GBP Rankings | Web Rankings" with keyword text underneath each. */
+    var rankingCols=[];
+    infos.forEach(function(info,col){
+      if(info&&info.role==="position"&&info.category&&columnTextRatio(peekRows,col)>=0.6)
+        rankingCols.push(col);});
+    if(rankingCols.length>=2&&headerCount>=nonEmpty-1){
+      rankingCols.forEach(function(col){
+        infos[col]={role:"keyword",explicit:false,category:infos[col].category,
+          engine:infos[col].engine,location:infos[col].location,label:infos[col].label};});
+      kwCols=rankingCols;
+    }else return null;
+  }
+  if(nonEmpty===1){
+    /* A lone header cell must be a short keyword heading ("Keyword",
+       "GBP Keywords"), not a title that merely contains the word keyword
+       ("Monthly Keyword Report - November 2025"). */
+    var only=row.filter(Boolean)[0];
+    if(only.split(/\s+/).length>3)return null;
+  }
+  if(nonEmpty>1){
+    if(headerCount<nonEmpty){
+      /* Allow one unrecognised label column (e.g. "Landing Page"), but a
+         numeric unknown cell means this is a data row, not a header. */
+      if(unknownNumeric||headerCount<2||headerCount<nonEmpty-1)return null;
+    }
+  }
+  return infos;
+}
+function buildHeaderGroups(infos,peekRows,current,pending){
+  var groups=[];
+  var pendingPos=null,pendingPrev=null,pendingCatCol=null,pendingLocCol=null,pendingEngineCol=null;
+  function pendingFor(col){
+    var best=null;
+    (pending||[]).forEach(function(p){if(p.col<=col)best=p;});
+    return best;
+  }
+  function inherit(info,col){
+    var p=pendingFor(col);
+    var category=info.category||(p?p.category:null)||current.category||null;
+    var engine=info.engine||(p?p.engine:"")||
+      (category==="ai"&&current.category==="ai"?current.engine:"");
+    var location=info.location||(p?p.location:"")||current.location||"";
+    return{category:category,engine:category==="ai"?engine:"",location:location};
+  }
+  function addGroup(info,col){
+    var inh=inherit(info,col);
+    var group={kwCol:col,posCol:pendingPos,prevCol:pendingPrev,catCol:pendingCatCol,
+      locCol:pendingLocCol,engineCol:pendingEngineCol,category:inh.category,
+      engine:inh.engine,location:inh.location,label:info.label,explicit:!!info.explicit,
+      shared:false};
+    pendingPos=pendingPrev=pendingCatCol=pendingLocCol=pendingEngineCol=null;
+    groups.push(group);
+    return group;
+  }
+  infos.forEach(function(info,col){
+    if(!info||info.role==="ignore")return;
+    var last=groups[groups.length-1];
+    if(info.role==="keyword"){
+      /* Bare "GBP" / "Web" / "ChatGPT" column with numbers underneath is a
+         position column for the shared keyword column on its left:
+         Keyword | GBP | Web | AI Overview. */
+      if(!info.explicit&&groups.length&&columnNumericRatio(peekRows,col)>=0.5){
+        if(groups.length===1&&!groups[0].category&&groups[0].posCol==null){
+          groups[0].category=info.category;
+          groups[0].engine=info.category==="ai"?info.engine:"";
+          if(info.location)groups[0].location=info.location;
+          groups[0].posCol=col;groups[0].shared=true;groups[0].label=info.label;
+        }else{
+          var sharedKw=(groups[0].shared||!groups[0].category)?groups[0].kwCol:last.kwCol;
+          groups.push({kwCol:sharedKw,posCol:col,prevCol:null,catCol:null,locCol:null,
+            engineCol:null,category:info.category,
+            engine:info.category==="ai"?info.engine:"",
+            location:info.location||last.location||"",label:info.label,
+            explicit:false,shared:true});
+        }
+      }else addGroup(info,col);
+      return;
+    }
+    if(info.role==="position"||info.role==="maybePosition"){
+      if(info.role==="maybePosition"&&groups.length&&columnNumericRatio(peekRows,col)<0.5){
+        if(last.locCol==null)last.locCol=col;
+        return;
+      }
+      if(!groups.length){pendingPos=col;return;}
+      var cat=info.category||null,loc=info.location||"",eng=info.engine||"";
+      if(last.posCol!=null&&((cat&&cat!==last.category)||(loc&&loc!==last.location))){
+        groups.push({kwCol:groups[0].kwCol,posCol:col,prevCol:null,catCol:null,locCol:null,
+          engineCol:null,category:cat||last.category,engine:eng,
+          location:loc||last.location||"",label:info.label,explicit:false,shared:true});
+      }else if(last.posCol==null){
+        last.posCol=col;
+        if(cat&&!last.category){last.category=cat;last.shared=true;last.label=info.label;}
+        if(eng&&!last.engine)last.engine=eng;
+        if(loc&&!last.location)last.location=loc;
+        if(loc&&loc!==last.location&&groups.length===1&&!last.explicit)last.location=loc;
+      }else if(last.prevCol==null){
+        /* A second unlabelled position column is last month's. */
+        last.prevCol=col;
+      }
+      return;
+    }
+    if(info.role==="prev"){
+      var target=null;
+      for(var i=groups.length-1;i>=0;i--){
+        if(groups[i].prevCol==null&&(!info.category||groups[i].category===info.category)){
+          target=groups[i];break;}
+      }
+      if(target)target.prevCol=col;else if(!groups.length)pendingPrev=col;
+      else if(last.prevCol==null)last.prevCol=col;
+      return;
+    }
+    if(info.role==="category"){
+      if(last&&last.catCol==null)last.catCol=col;else if(!groups.length)pendingCatCol=col;
+      return;
+    }
+    if(info.role==="location"){
+      if(last&&last.locCol==null)last.locCol=col;else if(!groups.length)pendingLocCol=col;
+      return;
+    }
+    if(info.role==="engine"){
+      if(last&&last.engineCol==null)last.engineCol=col;else if(!groups.length)pendingEngineCol=col;
+      return;
+    }
+  });
+  groups.forEach(function(g){
+    if(g.shared&&g.posCol!=null){
+      var anyValue=(peekRows||[]).some(function(r){return (r[g.posCol]||"").trim()!=="";});
+      g.emitWhenBlank=!anyValue;
+    }
+  });
+  return groups;
+}
+/* A row of bare headings sitting above a header row, e.g.
+   GBP            Web            AI Overview
+   Keyword Position Keyword Position Keyword Position
+   (merged cells leave the heading in the first column of each group). */
+function analyzeGroupHeaderRow(row,nextRow,peekAfterNext){
+  if(!nextRow||!analyzeHeaderRow(nextRow,peekAfterNext))return null;
+  var entries=[],ok=true;
+  row.forEach(function(cell,col){
+    if(cell==="")return;
+    var cat=headingCategoryInfo(cell);
+    var loc=!cat?locationHeadingInfo(cell):null;
+    if(cat)entries.push({col:col,category:cat.category,engine:cat.engine,
+      location:cat.location,label:cell});
+    else if(loc)entries.push({col:col,category:null,engine:"",location:loc.location,label:cell});
+    else if(!isGenericHeading(cell))ok=false;
+  });
+  return ok&&entries.length?entries:null;
+}
+function analyzeSectionRow(row,nextRow,state){
+  var nonEmpty=[];
+  row.forEach(function(cell,col){if(cell!=="")nonEmpty.push(col);});
+  if(!nonEmpty.length)return null;
+  var firstCol=nonEmpty[0],first=row[firstCol];
+  var restCols=nonEmpty.slice(1);
+  var nextIsHeader=!!(nextRow&&analyzeHeaderRow(nextRow,[]));
+  function restLayout(){
+    var layout={posCol:null,prevCol:null,catCol:null,locCol:null,engineCol:null};
+    var ok=true,location="";
+    restCols.forEach(function(col){
+      var cell=row[col],info=columnHeaderInfo(cell);
+      if(info&&info.role==="position")layout.posCol=col;
+      else if(info&&info.role==="prev")layout.prevCol=col;
+      else if(info&&info.role==="category")layout.catCol=col;
+      else if(info&&info.role==="location")layout.locCol=col;
+      else if(info&&info.role==="engine")layout.engineCol=col;
+      else if(info&&info.role==="ignore"){}
+      else if(info&&info.role==="keyword")ok=false;
+      else if(/^\d{1,3}$/.test(cell))ok=false;
+      else if(/^[A-Za-z]{2}$/.test(cell))location=(location?location+", ":"")+cell.toUpperCase();
+      else if(locationHeadingInfo(cell))location=locationHeadingInfo(cell).location;
+      else if(headingRemainder(cell).length===0){}
+      else if(cell.split(/\s+/).length<=3&&
+              cell.split(/\s+/).every(function(w){return /^[A-Z]/.test(w);})&&!location)
+        location=cell;
+      else ok=false;
+    });
+    layout.ok=ok;layout.location=location;
+    return layout;
+  }
+  var catInfo=headingCategoryInfo(first);
+  if(catInfo){
+    var layout=restLayout();
+    if(layout.ok){
+      if(state.columnMap&&restCols.length===0&&!nextIsHeader&&
+         !isStrongCategoryHeading(first))return null;
+      return{type:"category",info:catInfo,kwCol:firstCol,layout:layout,label:first};
+    }
+    return null;
+  }
+  var locInfo=locationHeadingInfo(first);
+  if(locInfo){
+    var layout2=restLayout();
+    if(layout2.ok)return{type:"location",info:locInfo,kwCol:firstCol,layout:layout2,label:first};
+    return null;
+  }
+  /* "Murrieta, CA" split across two CSV cells. */
+  if(nonEmpty.length===2&&/^[A-Za-z]{2}$/.test(row[nonEmpty[1]])){
+    var joined=locationHeadingInfo(first+", "+row[nonEmpty[1]]);
+    if(joined&&(nextIsHeader||state.prevWasSection))
+      return{type:"location",info:joined,kwCol:firstCol,
+        layout:{posCol:null,prevCol:null,catCol:null,locCol:null,engineCol:null,location:""},
+        label:first+", "+row[nonEmpty[1]]};
+  }
+  if(nonEmpty.length===1&&isGenericHeading(first)&&(nextIsHeader||!state.seenData))
+    return{type:"generic",label:first};
+  /* Short single-cell sub-heading directly above a header row, inside a
+     known category: a location like "Murrieta" or "North County". */
+  if(nonEmpty.length===1&&state.current.category&&nextIsHeader&&
+     first.split(/\s+/).length<=4&&!/^\d/.test(first)&&headingRemainder(first).length&&
+     !headingRemainder(first).some(function(t){return HEADING_STOP[t.toLowerCase()];}))
+    return{type:"location",info:{location:first},kwCol:firstCol,
+      layout:{posCol:null,prevCol:null,catCol:null,locCol:null,engineCol:null,location:""},
+      label:first};
+  return null;
+}
+function isSkippableKeyword(keyword){
+  if(/^(keywords?|search terms?|search query|query|term|phrase)$/i.test(keyword))return true;
+  if(/^(total|totals|average|avg\.?|summary|count|total keywords|keywords tracked|keyword summary|ranking summary|average position|avg\.? position)$/i.test(keyword))return true;
+  if(/^(notes?|remarks?)\s*[:\-]/i.test(keyword))return true;
+  return false;
+}
+function sectionLabelFor(category,engine,location,fallback){
+  if(!category)return fallback||"";
+  return CATEGORY_LABEL[category]+
+    (category==="ai"&&engine?" ("+engine+")":"")+
+    (location?" — "+location:"");
+}
+/* Parse one sheet grid. Understands, in any combination:
+   - classic table with Keyword/Position/Category/Location columns
+   - side-by-side groups: GBP Keywords | Position | Web Keywords | Position …
+   - stacked sections: a "GBP Keywords" heading, its rows, then "Web Keywords" …
+   - location sub-headings under a category ("Murrieta, CA")
+   - no headings at all (first text column keyword, numbers are positions)
+   hint = {category,engine,location,label} from the workbook tab name. */
+function parseSheetGrid(grid,hint){
+  hint=hint||{};
+  var rows=grid.map(function(r){
+      return (r||[]).map(function(c){return c==null?"":String(c).trim();});})
+    .filter(function(r){return r.some(function(c){return c!=="";});});
+  var entries=[],sections=[],columnsUsed=[];
+  function noteSection(label){
+    if(label&&sections.indexOf(label)<0)sections.push(label);}
+  function noteColumn(label){
+    if(label&&columnsUsed.indexOf(label)<0)columnsUsed.push(label);}
+  if(!rows.length)return{rows:[],sections:sections,columnsUsed:columnsUsed};
+  var current={category:hint.category||null,engine:hint.engine||"",
+    location:hint.location||"",label:hint.label||""};
+  if(hint.label)noteSection(hint.label);
+  var columnMap=null,pendingGroup=null,segment=0,seq=0,seenData=false,prevWasSection=false;
+  /* Rows before the first heading/header are a title block unless they
+     already look like keyword data. */
+  var firstStructure=-1;
+  for(var s=0;s<rows.length;s++){
+    var st={columnMap:null,current:current,seenData:false,prevWasSection:false};
+    var sec=analyzeSectionRow(rows[s],rows[s+1],st);
+    if(analyzeGroupHeaderRow(rows[s],rows[s+1],rows.slice(s+2))||
+       analyzeHeaderRow(rows[s],rows.slice(s+1))||
+       (sec&&sec.type!=="generic")){firstStructure=s;break;}
+  }
+  function dataLike(row){
+    var cells=row.filter(function(c){return c!=="";});
+    if(cells.length<2)return false;
+    if(/[:：]$/.test(cells[0]))return false;
+    return cells.slice(1).some(function(c){
+      return (parsePositionValue(c)!=null&&c.length<=12)||!!parseCategoryValue(c);});
+  }
+  function emit(keyword,position,prev,category,engine,location,groupIndex){
+    keyword=String(keyword||"").trim();
+    if(!keyword||isSkippableKeyword(keyword))return;
+    if(position==null){
+      var tail=keyword.match(/^(.*?)[,\s]#\s*(\d+)$/)||keyword.match(/^(.*),\s*(\d+)$/);
+      if(tail&&tail[1].trim()){keyword=tail[1].trim();position=Number(tail[2]);}
+    }
+    entries.push({seg:segment,grp:groupIndex||0,seq:seq++,row:{
+      keyword:keyword,position:position,prev:prev,
+      category:category||null,
+      engine:category==="ai"?(engine||""):"",
+      location:location||""}});
+    seenData=true;
+  }
+  function emitFromGroups(row,groups){
+    groups.forEach(function(group,gi){
+      var keyword=(row[group.kwCol]||"").trim();
+      if(!keyword)return;
+      if(group.shared&&!group.emitWhenBlank&&group.posCol!=null&&
+         !(row[group.posCol]||"").trim()&&
+         (group.prevCol==null||!(row[group.prevCol]||"").trim()))return;
+      var category=group.category,engine=group.engine,location=group.location;
+      if(group.catCol!=null&&row[group.catCol]){
+        var parsed=parseCategoryValue(row[group.catCol]);
+        if(parsed){category=parsed.category;if(parsed.engine)engine=parsed.engine;}
+      }
+      if(group.locCol!=null&&row[group.locCol])location=row[group.locCol].trim();
+      if(group.engineCol!=null&&row[group.engineCol]){
+        engine=row[group.engineCol].trim();
+        if(!category)category="ai";
+      }
+      var position=group.posCol!=null?parsePositionValue(row[group.posCol]):null;
+      var prev=group.prevCol!=null?parsePositionValue(row[group.prevCol]):null;
+      if(groups.length===1&&(position==null||prev==null||!category||!location)){
+        var used={};
+        [group.kwCol,group.posCol,group.prevCol,group.catCol,group.locCol,group.engineCol]
+          .forEach(function(c){if(c!=null)used[c]=1;});
+        row.forEach(function(v,col){
+          if(used[col]||!v||col<group.kwCol)return;
+          var pos=parsePositionValue(v);
+          if(pos!=null&&v.length<=12){
+            if(position==null)position=pos;else if(prev==null)prev=pos;
+            return;
+          }
+          var cat=parseCategoryValue(v);
+          if(cat&&v.split(/\s+/).length<=4){
+            if(!category){category=cat.category;if(cat.engine)engine=cat.engine;}
+            return;
+          }
+          if(!location&&!/^(https?:\/\/|www\.)/i.test(v)&&v.length<=60)location=v;
+        });
+      }
+      emit(keyword,position,prev,category,engine,location,gi);
+    });
+  }
+  function emitInferred(row){
+    var kwCol=-1;
+    for(var c=0;c<row.length;c++){
+      var cell=row[c];
+      if(!cell)continue;
+      if(/^\d+\.?$/.test(cell))continue;
+      if(parseCategoryValue(cell)&&cell.split(/\s+/).length<=4)continue;
+      kwCol=c;break;
+    }
+    if(kwCol<0)return;
+    if(headingCategoryInfo(row[kwCol])&&isStrongCategoryHeading(row[kwCol]))return;
+    var position=null,prev=null,category=current.category,
+      engine=current.engine,location=current.location,locationFromRow=false;
+    for(var i=0;i<row.length;i++){
+      if(i===kwCol)continue;
+      var v=row[i];if(!v)continue;
+      var pos=parsePositionValue(v);
+      if(pos!=null&&v.length<=12){
+        if(i>kwCol){
+          if(position==null)position=pos;else if(prev==null)prev=pos;
+        }
+        continue;
+      }
+      var cat=parseCategoryValue(v);
+      if(cat&&v.split(/\s+/).length<=4){
+        category=cat.category;if(cat.engine)engine=cat.engine;continue;
+      }
+      if(i>kwCol&&!locationFromRow&&!/^(https?:\/\/|www\.)/i.test(v)&&v.length<=60){location=v;locationFromRow=true;}
+    }
+    emit(row[kwCol],position,prev,category,engine,location,0);
+  }
+  for(var i=0;i<rows.length;i++){
+    var row=rows[i],nextRow=rows[i+1]||null;
+    var peek=rows.slice(i+1,i+11);
+    var groupHeader=analyzeGroupHeaderRow(row,nextRow,rows.slice(i+2,i+12));
+    if(groupHeader){
+      pendingGroup=groupHeader;columnMap=null;segment++;prevWasSection=true;
+      if(groupHeader.length===1&&groupHeader[0].category)
+        current={category:groupHeader[0].category,engine:groupHeader[0].engine||"",
+          location:groupHeader[0].location||"",label:groupHeader[0].label};
+      groupHeader.forEach(function(p){
+        noteSection(sectionLabelFor(p.category,p.engine,p.location,p.label));});
+      continue;
+    }
+    var infos=analyzeHeaderRow(row,peek);
+    var nonEmptyCount=row.filter(function(c){return c!=="";}).length;
+    var singleCategoryCell=nonEmptyCount===1&&
+      !!headingCategoryInfo(row.filter(Boolean)[0]);
+    if(infos&&!singleCategoryCell){
+      var groups=buildHeaderGroups(infos,peek,current,pendingGroup);
+      if(groups.length){
+        columnMap={groups:groups};pendingGroup=null;segment++;prevWasSection=false;
+        infos.forEach(function(info){if(info)noteColumn(info.label);});
+        groups.forEach(function(g){
+          if(g.category)noteSection(sectionLabelFor(g.category,g.engine,g.location,g.label));});
+        continue;
+      }
+    }
+    var section=analyzeSectionRow(row,nextRow,
+      {columnMap:columnMap,current:current,seenData:seenData,prevWasSection:prevWasSection});
+    if(section){
+      segment++;prevWasSection=true;
+      if(section.type==="category"){
+        current={category:section.info.category,engine:section.info.engine||"",
+          location:section.info.location||section.layout.location||"",label:section.label};
+        noteSection(sectionLabelFor(current.category,current.engine,current.location,section.label));
+        var lay=section.layout;
+        if(lay.posCol!=null||lay.prevCol!=null||lay.catCol!=null||lay.locCol!=null||lay.engineCol!=null){
+          columnMap={groups:[{kwCol:section.kwCol,posCol:lay.posCol,prevCol:lay.prevCol,
+            catCol:lay.catCol,locCol:lay.locCol,engineCol:lay.engineCol,
+            category:current.category,engine:current.engine,location:current.location,
+            label:section.label,explicit:true,shared:false}]};
+        }else columnMap=null;
+        pendingGroup=null;
+      }else if(section.type==="location"){
+        current.location=section.info.location;
+        noteSection(sectionLabelFor(current.category,current.engine,current.location,section.label));
+        var lay2=section.layout;
+        if(lay2.posCol!=null||lay2.prevCol!=null||lay2.catCol!=null||lay2.locCol!=null||lay2.engineCol!=null){
+          columnMap={groups:[{kwCol:section.kwCol,posCol:lay2.posCol,prevCol:lay2.prevCol,
+            catCol:lay2.catCol,locCol:lay2.locCol,engineCol:lay2.engineCol,
+            category:current.category,engine:current.engine,location:current.location,
+            label:section.label,explicit:true,shared:false}]};
+        }else if(columnMap){
+          columnMap.groups.forEach(function(g){g.location=current.location;});
+        }
+        pendingGroup=null;
+      }else{ /* generic heading: skip the row, keep the current category */
+        columnMap=null;pendingGroup=null;
+      }
+      continue;
+    }
+    prevWasSection=false;
+    if(firstStructure>=0&&i<firstStructure&&!dataLike(row))continue;
+    if(columnMap)emitFromGroups(row,columnMap.groups);
+    else emitInferred(row);
+  }
+  entries.sort(function(a,b){
+    return a.seg-b.seg||a.grp-b.grp||a.seq-b.seq;});
+  return{rows:entries.map(function(e){return e.row;}),
+    sections:sections,columnsUsed:columnsUsed};
+}
+function sheetHint(sheetName){
+  var name=String(sheetName||"").trim();
+  if(!name||/^(sheet\d+|keywords?|data|report|main|list|rankings?)$/i.test(name))return{};
+  var info=headingCategoryInfo(name);
+  if(info)return{category:info.category,engine:info.engine,location:info.location,
+    label:"Tab “"+name+"” → "+CATEGORY_LABEL[info.category]+
+      (info.engine?" ("+info.engine+")":"")+(info.location?" — "+info.location:"")};
+  return{};
+}
+function isNonKeywordSheet(sheetName){
+  return /^(instructions?|readme|cover|summary|dashboard|notes?|legend|about|contents?|index|overview|help)$/i
+    .test(String(sheetName||"").trim());
+}
+function importBreakdown(rows){
+  var counts={gbp:0,web:0,ai:0,none:0};
+  rows.forEach(function(r){counts[r.category||"none"]++;});
+  return counts;
+}
+function breakdownText(counts){
+  var parts=[];
+  ["gbp","web","ai"].forEach(function(cat){
+    if(counts[cat])parts.push(CATEGORY_LABEL[cat]+": "+counts[cat]);});
+  return parts.join(" · ");
+}
+/* sheets = [{name,grid}] — one entry for CSV, every tab for Excel. */
+function sheetsToImport(sheets,fileName){
+  var allRows=[],sections=[],columnsUsed=[],sheetLabels=[];
+  (sheets||[]).forEach(function(sheet){
+    var grid=sheet.grid||[];
+    if(isNonKeywordSheet(sheet.name)){
+      var hasHeader=grid.some(function(r,idx){
+        var cells=(r||[]).map(function(c){return c==null?"":String(c).trim();});
+        var infos=analyzeHeaderRow(cells,grid.slice(idx+1,idx+11).map(function(x){
+          return (x||[]).map(function(c){return c==null?"":String(c).trim();});}));
+        return !!(infos&&infos.some(function(info){
+          return info&&info.role==="keyword"&&info.explicit;}));});
+      if(!hasHeader)return;
+    }
+    var parsed=parseSheetGrid(grid,sheetHint(sheet.name));
+    if(!parsed.rows.length)return;
+    allRows=allRows.concat(parsed.rows);
+    parsed.sections.forEach(function(s){
+      if(sections.indexOf(s)<0)sections.push(s);});
+    parsed.columnsUsed.forEach(function(c){
+      if(columnsUsed.indexOf(c)<0)columnsUsed.push(c);});
+    if(sheet.name)sheetLabels.push(sheet.name+" ("+parsed.rows.length+")");
+  });
+  if(!allRows.length)return null;
+  return{fileName:fileName,rows:allRows,columnsUsed:columnsUsed,sections:sections,
+    sheets:sheetLabels,breakdown:importBreakdown(allRows),
+    withPos:allRows.filter(function(r){return r.position!=null;}).length};
+}
+function rowsToImport(grid,fileName){
+  return sheetsToImport([{name:"",grid:grid}],fileName);
+}
+function parseDelimitedText(text){
+  var firstLine=(text.split(/\r?\n/).filter(function(l){return l.trim();})[0]||"");
+  var counts={",":0,";":0,"\t":0},inQ=false;
+  for(var i=0;i<firstLine.length;i++){
+    var ch=firstLine[i];
+    if(ch==='"')inQ=!inQ;
+    else if(!inQ&&counts[ch]!=null)counts[ch]++;
+  }
+  var delim="\t"; if(counts[","]>=counts[delim])delim=",";
+  if(counts[";"]>counts[delim])delim=";";
+  var rows=[],row=[],cell="",quoted=false;
+  text=text.replace(/^\uFEFF/,"");
+  for(var j=0;j<text.length;j++){
+    var c=text[j];
+    if(quoted){
+      if(c==='"'){if(text[j+1]==='"'){cell+='"';j++;}else quoted=false;}
+      else cell+=c;
+    }else if(c==='"'&&cell==="")quoted=true;
+    else if(c===delim){row.push(cell);cell="";}
+    else if(c==="\n"||c==="\r"){
+      if(c==="\r"&&text[j+1]==="\n")j++;
+      row.push(cell);cell="";rows.push(row);row=[];
+    }else cell+=c;
+  }
+  if(cell!==""||row.length){row.push(cell);rows.push(row);}
+  return rows;
+}
+/* Minimal DEFLATE (RFC 1951) decoder so .xlsx works offline with no library. */
+function inflateRaw(input){
+  var pos=0,bitbuf=0,bitcnt=0,out=[];
+  function bits(need){
+    while(bitcnt<need){bitbuf|=(input[pos++]||0)<<bitcnt;bitcnt+=8;}
+    var v=bitbuf&((1<<need)-1);bitbuf>>=need;bitcnt-=need;return v;
+  }
+  function build(lengths){
+    var counts=new Array(16).fill(0),i;
+    lengths.forEach(function(l){counts[l]++;});counts[0]=0;
+    var offs=new Array(16).fill(0);
+    for(i=1;i<16;i++)offs[i]=offs[i-1]+counts[i-1];
+    var symbols=new Array(lengths.length);
+    lengths.forEach(function(l,idx){if(l)symbols[offs[l]++]=idx;});
+    return{counts:counts,symbols:symbols};
+  }
+  function decode(h){
+    var code=0,first=0,index=0;
+    for(var len=1;len<=15;len++){
+      code|=bits(1);
+      var count=h.counts[len];
+      if(code-first<count)return h.symbols[index+(code-first)];
+      index+=count;first=(first+count)<<1;code<<=1;
+    }
+    throw new Error("inflate");
+  }
+  var LEN_BASE=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+  var LEN_EXTRA=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+  var DIST_BASE=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+  var DIST_EXTRA=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+  var finalBlock=0;
+  while(!finalBlock){
+    finalBlock=bits(1);
+    var type=bits(2),litH,distH,i;
+    if(type===0){
+      bitbuf=0;bitcnt=0;
+      var len=input[pos]|(input[pos+1]<<8);pos+=4;
+      for(i=0;i<len;i++)out.push(input[pos++]);
+      continue;
+    }else if(type===1){
+      var litLen=[];for(i=0;i<288;i++)litLen.push(i<144?8:i<256?9:i<280?7:8);
+      litH=build(litLen);distH=build(new Array(32).fill(5));
+    }else if(type===2){
+      var hlit=bits(5)+257,hdist=bits(5)+1,hclen=bits(4)+4;
+      var order=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+      var clen=new Array(19).fill(0);
+      for(i=0;i<hclen;i++)clen[order[i]]=bits(3);
+      var clenH=build(clen),lengths=[];
+      while(lengths.length<hlit+hdist){
+        var sym=decode(clenH);
+        if(sym<16)lengths.push(sym);
+        else if(sym===16){
+          var prevLen=lengths[lengths.length-1],rep=3+bits(2);
+          for(i=0;i<rep;i++)lengths.push(prevLen);
+        }else if(sym===17){var rep17=3+bits(3);for(i=0;i<rep17;i++)lengths.push(0);}
+        else{var rep18=11+bits(7);for(i=0;i<rep18;i++)lengths.push(0);}
+      }
+      litH=build(lengths.slice(0,hlit));distH=build(lengths.slice(hlit));
+    }else throw new Error("inflate");
+    for(;;){
+      var symbol=decode(litH);
+      if(symbol<256)out.push(symbol);
+      else if(symbol===256)break;
+      else{
+        var li=symbol-257;
+        var length=LEN_BASE[li]+bits(LEN_EXTRA[li]);
+        var di=decode(distH);
+        var dist=DIST_BASE[di]+bits(DIST_EXTRA[di]);
+        var start=out.length-dist;
+        for(i=0;i<length;i++)out.push(out[start+i]);
+      }
+    }
+  }
+  return new Uint8Array(out);
+}
+function unzipEntries(buffer){
+  var bytes=new Uint8Array(buffer),view=new DataView(buffer);
+  var eocd=-1;
+  for(var i=bytes.length-22;i>=Math.max(0,bytes.length-66000);i--){
+    if(view.getUint32(i,true)===0x06054b50){eocd=i;break;}
+  }
+  if(eocd<0)throw new Error("zip");
+  var count=view.getUint16(eocd+10,true),offset=view.getUint32(eocd+16,true);
+  var entries={},decoder=new TextDecoder("utf-8");
+  for(var n=0;n<count;n++){
+    if(view.getUint32(offset,true)!==0x02014b50)break;
+    var method=view.getUint16(offset+10,true);
+    var compSize=view.getUint32(offset+20,true);
+    var nameLen=view.getUint16(offset+28,true);
+    var extraLen=view.getUint16(offset+30,true);
+    var commentLen=view.getUint16(offset+32,true);
+    var localOffset=view.getUint32(offset+42,true);
+    var name=decoder.decode(bytes.subarray(offset+46,offset+46+nameLen));
+    var localNameLen=view.getUint16(localOffset+26,true);
+    var localExtraLen=view.getUint16(localOffset+28,true);
+    var dataStart=localOffset+30+localNameLen+localExtraLen;
+    var comp=bytes.subarray(dataStart,dataStart+compSize);
+    entries[name]=method===0?new Uint8Array(comp):inflateRaw(comp);
+    offset+=46+nameLen+extraLen+commentLen;
+  }
+  return entries;
+}
+function xmlLocal(root,localName){
+  var all=root.getElementsByTagName("*"),out=[];
+  for(var i=0;i<all.length;i++)if(all[i].localName===localName)out.push(all[i]);
+  return out;
+}
+/* Returns every tab in the workbook as [{name,grid}], in tab order, so a
+   workbook with separate GBP / Web / AI tabs imports all of them. */
+function parseXlsx(buffer){
+  var entries=unzipEntries(buffer),decoder=new TextDecoder("utf-8");
+  function parseXml(name){
+    if(!entries[name])return null;
+    return new DOMParser().parseFromString(decoder.decode(entries[name]),"application/xml");
+  }
+  var shared=[];
+  var ssDoc=parseXml("xl/sharedStrings.xml");
+  if(ssDoc)shared=xmlLocal(ssDoc,"si").map(function(si){
+    return xmlLocal(si,"t").map(function(t){return t.textContent;}).join("");});
+  function sheetGrid(sheetDoc){
+    return xmlLocal(sheetDoc,"row").map(function(rowEl){
+      var cells=[];
+      xmlLocal(rowEl,"c").forEach(function(c){
+        var ref=c.getAttribute("r")||"";
+        var letters=(ref.match(/^[A-Z]+/)||[""])[0],col=0;
+        for(var i=0;i<letters.length;i++)col=col*26+(letters.charCodeAt(i)-64);
+        col=Math.max(0,col-1);
+        var t=c.getAttribute("t"),value="";
+        if(t==="inlineStr")value=xmlLocal(c,"t").map(function(x){return x.textContent;}).join("");
+        else{
+          var v=xmlLocal(c,"v")[0];
+          value=v?v.textContent:"";
+          if(t==="s")value=shared[Number(value)]||"";
+        }
+        cells[col]=value;
+      });
+      for(var j=0;j<cells.length;j++)if(cells[j]==null)cells[j]="";
+      return cells;
+    });
+  }
+  function normalizeTarget(target){
+    var path=target.charAt(0)==="/"?target.slice(1):
+      target.indexOf("xl/")===0?target:"xl/"+target;
+    var parts=[];
+    path.split("/").forEach(function(part){
+      if(part==="..")parts.pop();
+      else if(part&&part!==".")parts.push(part);});
+    return parts.join("/");
+  }
+  var sheetRefs=[];
+  var wbDoc=parseXml("xl/workbook.xml"),relsDoc=parseXml("xl/_rels/workbook.xml.rels");
+  if(wbDoc&&relsDoc){
+    var relTargets={};
+    xmlLocal(relsDoc,"Relationship").forEach(function(rel){
+      relTargets[rel.getAttribute("Id")]=rel.getAttribute("Target")||"";});
+    xmlLocal(wbDoc,"sheet").forEach(function(sheetEl){
+      var state=sheetEl.getAttribute("state");
+      if(state==="hidden"||state==="veryHidden")return;
+      var rid=sheetEl.getAttribute("r:id")||
+        sheetEl.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id");
+      var target=relTargets[rid];
+      if(target)sheetRefs.push({name:sheetEl.getAttribute("name")||"",
+        path:normalizeTarget(target)});
+    });
+  }
+  if(!sheetRefs.length){
+    sheetRefs=Object.keys(entries)
+      .filter(function(n){return /^xl\/worksheets\/[^/]+\.xml$/.test(n);})
+      .sort(function(a,b){
+        return a.localeCompare(b,undefined,{numeric:true});})
+      .map(function(path,i){return{name:"Sheet"+(i+1),path:path};});
+  }
+  var sheets=[];
+  sheetRefs.forEach(function(ref){
+    var doc=parseXml(ref.path);
+    if(doc)sheets.push({name:ref.name,grid:sheetGrid(doc)});
+  });
+  if(!sheets.length)throw new Error("xlsx");
+  return sheets;
+}
+function handleSheetFile(file){
+  var name=file.name||"sheet",lower=name.toLowerCase();
+  if(lower.slice(-4)===".xls"){
+    notice("Old .xls files can't be read here — in Excel use Save As → .xlsx or .csv, then upload again.");
+    return;
+  }
+  var isXlsx=lower.slice(-5)===".xlsx";
+  var read=isXlsx?file.arrayBuffer():file.text();
+  read.then(function(content){
+    var sheets=isXlsx?parseXlsx(content):[{name:"",grid:parseDelimitedText(content)}];
+    var imp=sheetsToImport(sheets,name);
+    if(!imp){notice("No keywords found in that sheet. Check the sheet has keywords under a heading like GBP Keywords / Web Keywords, or in the first column.");return;}
+    ui.pendingImport=imp;
+    ui.importCategory=ui.bulkCategory;ui.importLocation=ui.bulkLocation;ui.importEngine=ui.bulkEngine;
+    renderEditor();
+    var split=breakdownText(imp.breakdown);
+    notice(imp.rows.length+" keyword(s) found in "+name+
+      (split?" ("+split+")":"")+" — check the preview, then add them.");
+  }).catch(function(){
+    notice("That sheet could not be read. Try saving it as .csv or .xlsx and upload again.");
+  });
+}
+function confirmSheetImport(replace){
+  var imp=ui.pendingImport;if(!imp)return;
+  var added=imp.rows.map(function(r){
+    var category=r.category||ui.importCategory;
+    return{id:uid(),keyword:r.keyword,category:category,
+      engine:category==="ai"?(r.engine||ui.importEngine.trim()||"Google AI Overview"):"",
+      location:r.location||ui.importLocation.trim(),
+      position:r.position,prev:r.prev};
+  });
+  data.keywords=replace?added:data.keywords.concat(added);
+  ui.pendingImport=null;refresh(true);
+  var split=breakdownText(importBreakdown(added));
+  notice(added.length+" keyword(s) imported from "+imp.fileName+
+    (split?" — "+split:"")+
+    (imp.withPos<added.length?". Set the remaining positions with the dropdown on each keyword.":"."));
+}
+/* Remove a solid background from the logo: flood-fill in from the edges so
+   light areas inside the logo itself are kept. The original stays in
+   branding.logo; the transparent version goes in branding.logoNoBg. */
+function removeLogoBackground(){
+  var b=data.branding;
+  if(!b.logo)return;
+  var source=b.logo;
+  var img=new Image();
+  img.onload=function(){
+    var w=img.naturalWidth,h=img.naturalHeight;
+    var canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+    var ctx=canvas.getContext("2d");ctx.drawImage(img,0,0);
+    var imageData;
+    try{imageData=ctx.getImageData(0,0,w,h);}catch(e){notice("Background removal is not possible for this logo file.");return;}
+    var px=imageData.data;
+    /* Background colour = average of the four corners. */
+    var corners=[[0,0],[w-1,0],[0,h-1],[w-1,h-1]],bg=[0,0,0],counted=0;
+    corners.forEach(function(pt){
+      var idx=(pt[1]*w+pt[0])*4;
+      if(px[idx+3]>10){bg[0]+=px[idx];bg[1]+=px[idx+1];bg[2]+=px[idx+2];counted++;}
+    });
+    if(!counted){notice("This logo already has a transparent background.");return;}
+    bg=bg.map(function(v){return v/counted;});
+    var tol=Number(ui.logoTolerance)||32;
+    function distance(idx){
+      var dr=px[idx]-bg[0],dg=px[idx+1]-bg[1],db=px[idx+2]-bg[2];
+      return Math.sqrt(dr*dr+dg*dg+db*db);
+    }
+    var visited=new Uint8Array(w*h),stack=[];
+    function push(x,y){
+      if(x<0||y<0||x>=w||y>=h)return;
+      var p=y*w+x;
+      if(visited[p])return;
+      visited[p]=1;stack.push(p);
+    }
+    for(var x=0;x<w;x++){push(x,0);push(x,h-1);}
+    for(var y=0;y<h;y++){push(0,y);push(w-1,y);}
+    var removed=0;
+    while(stack.length){
+      var p=stack.pop(),idx=p*4;
+      if(px[idx+3]===0){/* already transparent: keep spreading */}
+      else{
+        var d=distance(idx);
+        if(d>tol*2.2)continue;               /* solid logo pixel: stop here */
+        if(d<=tol)px[idx+3]=0;               /* background: fully transparent */
+        else px[idx+3]=Math.round(px[idx+3]*(d-tol)/(tol*1.2)); /* soft edge */
+        removed++;
+      }
+      var pxX=p%w,pxY=(p/w)|0;
+      push(pxX+1,pxY);push(pxX-1,pxY);push(pxX,pxY+1);push(pxX,pxY-1);
+    }
+    if(!removed){notice("No solid background found around this logo — it may already be transparent.");return;}
+    ctx.putImageData(imageData,0,0);
+    b.logoNoBg=canvas.toDataURL("image/png");
+    b.logoVersion="nobg";
+    refresh(true);
+    notice("Logo background removed. Switch back to “Original logo” any time.");
+  };
+  img.onerror=function(){notice("That logo could not be processed.");};
+  img.src=source;
+}
+
+/* ============ Events ============ */
+function setPath(path,value){
+  var parts=path.split("."),obj=data;
+  for(var i=0;i<parts.length-1;i++)obj=obj[parts[i]];
+  obj[parts[parts.length-1]]=value;
+}
+function moveIn(arr,id,dir){
+  var i=arr.findIndex(function(x){return x.id===id;}),j=i+dir;
+  if(i<0||j<0||j>=arr.length)return;
+  var t=arr[i];arr[i]=arr[j];arr[j]=t;
+}
+document.addEventListener("input",function(e){
+  var el=e.target;
+  if(el.id==="bulk-text"){ui.bulkText=el.value;return;}
+  if(el.id==="bulk-engine"){ui.bulkEngine=el.value;return;}
+  if(el.id==="import-engine"){ui.importEngine=el.value;return;}
+  if(el.id==="import-location"){ui.importLocation=el.value;return;}
+  if(el.id==="logo-tolerance"){ui.logoTolerance=Number(el.value);
+    var tolLab=el.closest(".slider").querySelector("label span");
+    if(tolLab)tolLab.textContent=el.value;return;}
+  if(el.id==="bulk-location"){ui.bulkLocation=el.value;return;}
+  if(el.id==="kw-search"){ui.kwSearch=el.value;renderEditor();
+    var s=document.getElementById("kw-search");s.focus();
+    s.setSelectionRange(s.value.length,s.value.length);return;}
+  if(el.dataset.bind){setPath(el.dataset.bind,el.value);refresh(false);return;}
+  if(el.dataset.bindNum){setPath(el.dataset.bindNum,Number(el.value));refresh(false);return;}
+  if(el.dataset.color){data.branding[el.dataset.color]=el.value;data.branding.preset="custom";refresh(false);return;}
+  if(el.dataset.logoPos){data.branding[el.dataset.logoPos]=Number(el.value);
+    var plab=el.closest(".slider").querySelector("label span");
+    if(plab)plab.textContent=el.value+"%";
+    refresh(false);return;}
+  if(el.dataset.slider){data.branding[el.dataset.slider]=Number(el.value);
+    var lab=el.closest(".slider").querySelector("label span");
+    if(lab)lab.textContent=el.value+(el.dataset.slider==="logoSize"?"%":"px");
+    refresh(false);return;}
+  if(el.dataset.statLabel){
+    var lc=(data.statCards||[]).find(function(x){return x.id===el.dataset.statLabel;});
+    if(!lc)return;
+    lc.label=el.value;refresh(false);return;}
+  if(el.dataset.statValue){
+    var vc=(data.statCards||[]).find(function(x){return x.id===el.dataset.statValue;});
+    if(!vc)return;
+    if(vc.kind==="custom")vc.value=el.value;
+    else vc.manual=el.value.trim()===""?null:el.value.trim();
+    /* Update the Auto/Manual badge in place so typing never loses focus. */
+    var srow=el.closest("[data-stat-row]");
+    if(srow&&vc.kind==="builtin"){
+      var isManual=statCardIsManual(vc),auto=keywordStats(data.keywords)[vc.key];
+      var badge=srow.querySelector("[data-stat-badge]");
+      if(badge){badge.textContent=isManual?"✎ Manual":"Auto";
+        badge.className="stat-badge"+(isManual?" manual":"");}
+      var resetBtn=srow.querySelector("[data-stat-reset]");
+      if(resetBtn)resetBtn.hidden=!isManual;
+      var meta=srow.querySelector("[data-stat-meta]");
+      if(meta&&vc.enabled)meta.textContent=isManual
+        ?"Manual value shown in the report. Automatic value right now: "+auto+"."
+        :"Number is fetched automatically from your keywords. Type over it to set your own.";
+    }
+    refresh(false);return;}
+  if(el.dataset.tableColLabel){
+    if(!data.tableColumns)data.tableColumns=defaultTableColumns();
+    if(!data.tableColumns[el.dataset.tableColLabel])
+      data.tableColumns[el.dataset.tableColLabel]={label:"",show:true};
+    data.tableColumns[el.dataset.tableColLabel].label=el.value;
+    refresh(false);return;}
+  if(el.dataset.kw){
+    var k=data.keywords.find(function(x){return x.id===el.dataset.id;});if(!k)return;
+    if(el.dataset.kw==="position"||el.dataset.kw==="prev"){
+      k[el.dataset.kw]=el.value===""?null:Number(el.value);
+      var row=el.closest("[data-kw-row]");
+      if(row){
+        var pair=row.querySelectorAll('[data-kw="'+el.dataset.kw+'"]');
+        pair.forEach(function(other){if(other!==el)other.value=el.value;});
+      }
+    }
+    else k[el.dataset.kw]=el.value;
+    if(el.dataset.kw==="category")refresh(true);else refresh(false);
+    return;}
+  if(el.dataset.shot){
+    var shot=data.shots.find(function(x){return x.id===el.dataset.id;});if(!shot)return;
+    shot[el.dataset.shot]=el.value;refresh(false);return;}
+  if(el.dataset.page){
+    var section=data.sections.find(function(x){return x.id===el.dataset.id;});if(!section)return;
+    section[el.dataset.page]=el.value;refresh(false);return;}
+});
+document.addEventListener("change",function(e){
+  var el=e.target;
+  if(el.id==="bulk-category"){ui.bulkCategory=el.value;renderEditor();return;}
+  if(el.id==="import-category"){ui.importCategory=el.value;renderEditor();return;}
+  if(el.id==="kw-filter"){ui.kwFilter=el.value;renderEditor();return;}
+  if(el.id==="kw-sort"){ui.kwSort=el.value;renderEditor();return;}
+  if(el.id==="shot-section"){ui.shotSection=el.value;return;}
+  if(el.name==="logo-display"){data.branding.logoDisplay=el.value;refresh(true);return;}
+  if(el.name==="logo-version"){data.branding.logoVersion=el.value;refresh(true);return;}
+  if(el.name==="logo-placement"){data.branding.logoPlacement=el.value;refresh(true);
+    if(el.value==="free")notice("Free placement on — drag the logo in the live preview to any spot.");return;}
+  if(el.dataset.logoPage){
+    if(!data.branding.logoPageKinds)data.branding.logoPageKinds={};
+    data.branding.logoPageKinds[el.dataset.logoPage]=el.checked;refresh(true);return;}
+  if(el.dataset.statToggle){
+    var sc=(data.statCards||[]).find(function(x){return x.id===el.dataset.statToggle;});
+    if(sc){sc.enabled=el.checked;syncStatDisplay();refresh(true);
+      notice(el.checked?"“"+statCardLabel(sc)+"” card added to the report."
+        :"“"+statCardLabel(sc)+"” card removed — tick it again to add it back.");}
+    return;}
+  if(el.dataset.statValue||el.dataset.statLabel){
+    /* A cleared manual value snaps back to the automatic number in place;
+       never re-render here, so the click/focus that caused the blur
+       (e.g. Reset to auto, a checkbox) is not lost. */
+    var cc=(data.statCards||[]).find(function(x){
+      return x.id===(el.dataset.statValue||el.dataset.statLabel);});
+    if(el.dataset.statValue&&cc&&cc.kind==="builtin"&&!statCardIsManual(cc))
+      el.value=String(keywordStats(data.keywords)[cc.key]);
+    refresh(false);
+    return;}
+  if(el.dataset.toggle){
+    var parts=el.dataset.toggle.split("."),obj=data;
+    for(var i=0;i<parts.length-1;i++)obj=obj[parts[i]];
+    obj[parts[parts.length-1]]=el.checked;refresh(true);return;}
+  if(el.dataset.tableColToggle){
+    if(!data.tableColumns)data.tableColumns=defaultTableColumns();
+    var colKey=el.dataset.tableColToggle;
+    if(!data.tableColumns[colKey])data.tableColumns[colKey]={label:"",show:true};
+    var visibleCount=TABLE_COLUMNS.filter(function(col){
+      var cc=data.tableColumns[col.key];return !cc||cc.show!==false;}).length;
+    if(!el.checked&&visibleCount<=1){
+      el.checked=true;
+      notice("At least one column has to stay visible in the keyword tables.");
+      return;}
+    data.tableColumns[colKey].show=el.checked;refresh(true);
+    notice("“"+tableColumnLabel(colKey)+"” column "+(el.checked?"shown again.":"hidden from the keyword tables."));
+    return;}
+  if(el.dataset.pagePerpage){
+    var sec=data.sections.find(function(x){return x.id===el.dataset.pagePerpage;});
+    if(sec){sec.shotsPerPage=Number(el.value)||0;refresh(false);
+      notice(sec.shotsPerPage
+        ?"“"+sec.title+"” will show "+sec.shotsPerPage+" screenshot(s) per page."
+        :"“"+sec.title+"” follows the global screenshots-per-page setting.");}
+    return;}
+  if(el.dataset.pageToggle){
+    var section=data.sections.find(function(x){return x.id===el.dataset.pageToggle;});
+    if(section){section.enabled=el.checked;refresh(true);}return;}
+});
+document.addEventListener("click",function(e){
+  var el=e.target.closest("[data-action]");
+  if(e.target.id==="dropzone"||e.target.closest("#dropzone")){
+    pendingShotKeyword=null;pendingBulkShots=false;ui.shotTargetId=null;
+    document.getElementById("file-picker").click();return;}
+  if(!el)return;
+  var action=el.dataset.action,id=el.dataset.id;
+  switch(action){
+    case "tab":tab=id;ui.confirm=null;renderEditor();window.scrollTo({top:0,behavior:"smooth"});if(id==="shots")scrollRefToTarget();break;
+    case "preset":{
+      var p=PRESETS.find(function(x){return x.id===id;});
+      if(p){Object.assign(data.branding,{preset:p.id,bg:p.bg,primary:p.primary,
+        accent:p.accent,text:p.text,muted:p.muted});refresh(true);}break;}
+    case "pick-logo":document.getElementById("logo-picker").click();break;
+    case "remove-logo":data.branding.logo="";data.branding.logoOriginal="";
+      data.branding.logoNoBg="";data.branding.logoVersion="original";refresh(true);break;
+    case "logo-preset":
+      data.branding.logoX=Number(el.dataset.x);data.branding.logoY=Number(el.dataset.y);
+      refresh(true);break;
+    case "logo-pages":{
+      var kinds={cover:false,details:false,tables:false,content:false,thankyou:false};
+      if(id==="all")Object.keys(kinds).forEach(function(k){kinds[k]=true;});
+      else kinds[id]=true;
+      data.branding.logoPageKinds=kinds;refresh(true);break;}
+    case "logo-smaller":case "logo-bigger":{
+      var cur=Number(data.branding.logoSize)||100;
+      data.branding.logoSize=Math.max(40,Math.min(220,cur+(action==="logo-bigger"?10:-10)));
+      refresh(true);break;}
+    case "logo-remove-bg":removeLogoBackground();break;
+    case "logo-restore-bg":
+      data.branding.logoVersion="original";refresh(true);notice("Original logo in use.");break;
+    case "kw-upload-sheet":document.getElementById("sheet-picker").click();break;
+    case "import-confirm":confirmSheetImport(false);break;
+    case "import-replace":confirmSheetImport(true);break;
+    case "import-cancel":ui.pendingImport=null;renderEditor();break;
+    case "kw-add":{
+      var added=parseKeywordLines(ui.bulkText,{category:ui.bulkCategory,
+        engine:ui.bulkEngine,location:ui.bulkLocation});
+      if(!added.length){notice("Paste at least one keyword first.");break;}
+      data.keywords=data.keywords.concat(added);ui.bulkText="";refresh(true);
+      notice(added.length+" "+CATEGORY_LABEL[ui.bulkCategory]+" keyword(s) added.");break;}
+    case "kw-delete":
+      data.keywords=data.keywords.filter(function(k){return k.id!==id;});if(ui.shotTargetId===id)ui.shotTargetId=null;refresh(true);break;
+    case "kw-up":moveIn(data.keywords,id,-1);refresh(true);break;
+    case "kw-down":moveIn(data.keywords,id,1);refresh(true);break;
+    case "kw-clear":ui.confirm="kw-clear";renderEditor();break;
+    case "kw-clear-yes":{
+      ui.deletedKeywords=data.keywords;
+      var cleared=data.keywords.length;
+      data.keywords=[];ui.confirm=null;ui.shotTargetId=null;pendingShotKeyword=null;refresh(true);
+      notice(cleared+" keyword(s) deleted. Use Undo above if that was a mistake.");break;}
+    case "kw-undo":
+      if(ui.deletedKeywords&&ui.deletedKeywords.length){
+        var restored=ui.deletedKeywords.length;
+        data.keywords=ui.deletedKeywords.concat(data.keywords);
+        ui.deletedKeywords=null;refresh(true);
+        notice(restored+" keyword(s) restored, screenshots included.");}
+      break;
+    case "kw-undo-dismiss":ui.deletedKeywords=null;renderEditor();break;
+    case "kw-shot":
+      pendingShotKeyword=id;pendingBulkShots=false;
+      document.getElementById("file-picker").click();break;
+    case "kw-shot-paste":pasteForKeyword(id);break;
+    case "kw-shot-remove":{
+      var kk=data.keywords.find(function(x){return x.id===id;});
+      if(kk)delete kk.screenshot;refresh(true);scrollRefToTarget();break;}
+    case "kw-bulk-shots":
+      if(!data.keywords.length){notice("Add keywords first, then add their screenshots in order.");break;}
+      pendingBulkShots=true;pendingBulkStartId=ui.shotTargetId||null;pendingShotKeyword=null;
+      document.getElementById("file-picker").click();break;
+    case "ref-select":
+      ui.shotTargetId=id;pendingShotKeyword=id;pendingBulkShots=false;renderEditor();break;
+    case "ref-clear":
+      ui.shotTargetId=null;pendingShotKeyword=null;renderEditor();break;
+    case "ref-filter":ui.refFilter=id;renderEditor();scrollRefToTarget();break;
+    case "ref-upload":
+      pendingShotKeyword=id;pendingBulkShots=false;
+      document.getElementById("file-picker").click();break;
+    case "ref-paste":pasteForKeyword(id);break;
+    case "shot-delete":
+      data.shots=data.shots.filter(function(s){return s.id!==id;});refresh(true);break;
+    case "shot-up":moveIn(data.shots,id,-1);refresh(true);break;
+    case "shot-down":moveIn(data.shots,id,1);refresh(true);break;
+    case "page-edit":ui.openPage=ui.openPage===id?null:id;renderEditor();break;
+    case "page-up":moveIn(data.sections,id,-1);refresh(true);break;
+    case "page-down":moveIn(data.sections,id,1);refresh(true);break;
+    case "page-remove":
+      if(el.dataset.content){ui.confirm="page:"+id;renderEditor();}
+      else{data.sections=data.sections.filter(function(s){return s.id!==id;});refresh(true);
+        notice("Page removed.");}
+      break;
+    case "page-remove-yes":
+      data.sections=data.sections.filter(function(s){return s.id!==id;});
+      data.shots=data.shots.filter(function(s){return s.sectionId!==id;});
+      ui.confirm=null;refresh(true);notice("Page removed.");break;
+    case "page-add-text":case "page-add-shots":{
+      var kind=action==="page-add-text"?"text":"screenshots";
+      var section={id:"custom-"+uid(),
+        title:kind==="text"?"New Text Page":"New Screenshot Page",
+        month:data.client.month,body:"",enabled:true,kind:kind,shotsPerPage:0};
+      data.sections.push(section);ui.openPage=section.id;refresh(true);
+      notice(kind==="text"?"Text page added — name it and write its content."
+        :"Screenshot page added — name it, then add screenshots in the Screenshots tab.");
+      break;}
+    case "table-edit":
+      tab="pages";ui.confirm=null;renderEditor();
+      setTimeout(function(){
+        var mgr=document.getElementById("table-columns");
+        if(mgr)mgr.scrollIntoView({behavior:"smooth",block:"start"});},40);
+      break;
+    case "table-cols-reset":
+      TABLE_COLUMNS.forEach(function(col){
+        if(data.tableColumns&&data.tableColumns[col.key])
+          data.tableColumns[col.key].label="";});
+      refresh(true);notice("Table headings reset to #, Keyword, Location, Position, Change.");
+      break;
+    case "stat-edit":
+      tab="pages";ui.confirm=null;renderEditor();
+      setTimeout(function(){
+        var mgr=document.getElementById("stat-manager");
+        if(mgr)mgr.scrollIntoView({behavior:"smooth",block:"start"});},40);
+      break;
+    case "stat-add-custom":{
+      var card={id:"stat-"+uid(),kind:"custom",label:"",value:"",enabled:true};
+      if(!data.statCards)data.statCards=defaultStatCards();
+      data.statCards.push(card);refresh(true);
+      var labelInput=document.querySelector('[data-stat-label="'+card.id+'"]');
+      if(labelInput){labelInput.focus();
+        labelInput.scrollIntoView({behavior:"smooth",block:"center"});}
+      notice("Your own stat card added — type its label and value.");break;}
+    case "stat-remove":{
+      var rc=(data.statCards||[]).find(function(x){return x.id===id;});
+      if(rc&&((rc.label||"").trim()||(rc.value||"").trim())){
+        ui.confirm="stat:"+id;renderEditor();}
+      else{data.statCards=(data.statCards||[]).filter(function(x){return x.id!==id;});
+        refresh(true);notice("Stat card removed.");}
+      break;}
+    case "stat-remove-yes":
+      data.statCards=(data.statCards||[]).filter(function(x){return x.id!==id;});
+      ui.confirm=null;refresh(true);notice("Stat card removed.");break;
+    case "stat-reset":{
+      var bc=(data.statCards||[]).find(function(x){return x.id===id;});
+      if(bc){bc.manual=null;refresh(true);
+        notice("“"+statCardLabel(bc)+"” is back to its automatic value ("
+          +keywordStats(data.keywords)[bc.key]+").");}
+      break;}
+    case "stat-up":moveIn(data.statCards,id,-1);refresh(true);break;
+    case "stat-down":moveIn(data.statCards,id,1);refresh(true);break;
+    case "show-all":
+      data.display=defaultDisplay();
+      TABLE_COLUMNS.forEach(function(col){
+        if(!data.tableColumns)data.tableColumns=defaultTableColumns();
+        if(!data.tableColumns[col.key])data.tableColumns[col.key]={label:"",show:true};
+        data.tableColumns[col.key].show=true;});
+      (data.statCards||[]).forEach(function(card){card.enabled=true;});
+      syncStatDisplay();
+      data.sections.forEach(function(s){s.enabled=true;});refresh(true);
+      notice("Everything is shown again — main pages, stat cards, tables and report pages.");break;
+    case "confirm-cancel":ui.confirm=null;renderEditor();break;
+    case "new-report":ui.confirm="new-report";renderEditor();break;
+    case "new-report-yes":
+      data=defaultReport();ui.confirm=null;ui.openPage=null;ui.shotSection="";
+      ui.bulkText="";ui.pendingImport=null;ui.shotTargetId=null;ui.refFilter="all";
+      ui.deletedKeywords=null;tab="client";refresh(true);notice("New report started.");break;
+    case "export-html":
+      download(fileSlug()+".html",buildExportHtml());
+      notice("Report downloaded as an HTML file.");break;
+    case "print":
+      /* Printing is blocked inside the Muse frame; it works in the
+         downloaded HTML file, where this tool is meant to be used. */
+      if(window.top!==window.self)
+        notice("Printing works in the downloaded HTML file. Here, use “Download report HTML” and print that file instead.");
+      else window.print();
+      break;
+    case "export-json":
+      download(fileSlug()+"-backup.json",JSON.stringify(data,null,2),"application/json");
+      notice("Backup downloaded.");break;
+    case "import-json":document.getElementById("import-picker").click();break;
+  }
+});
+document.getElementById("file-picker").addEventListener("change",function(e){
+  var files=imageFiles(e.target.files);e.target.value="";
+  if(!files.length)return;
+  if(pendingBulkShots){
+    var bulkStart=pendingBulkStartId;
+    pendingBulkShots=false;pendingBulkStartId=null;
+    bulkAssignShots(files,bulkStart);return;}
+  if(pendingShotKeyword){
+    var id=pendingShotKeyword;
+    if(files.length>1){pendingShotKeyword=null;bulkAssignShots(files,id);return;}
+    processImage(files[0],1600,false).then(function(src){attachToKeyword(id,src);})
+      .catch(function(){notice("That file could not be read as an image.");});
+    return;
+  }
+  addSectionShots(files);
+});
+document.getElementById("logo-picker").addEventListener("change",function(e){
+  var files=imageFiles(e.target.files);e.target.value="";
+  if(!files.length)return;
+  processImage(files[0],800,true).then(function(src){
+    data.branding.logo=src;data.branding.logoOriginal="";data.branding.logoNoBg="";
+    data.branding.logoVersion="original";refresh(true);
+    notice("Logo added. Adjust its size or remove its background in Branding.");})
+    .catch(function(){notice("That file could not be read as an image.");});
+});
+document.getElementById("import-picker").addEventListener("change",function(e){
+  var file=e.target.files[0];e.target.value="";
+  if(!file)return;
+  file.text().then(function(text){
+    data=mergeReport(JSON.parse(text));
+    ui.openPage=null;ui.shotSection="";ui.shotTargetId=null;ui.refFilter="all";refresh(true);
+    notice("Backup restored: "+reportTitle());
+  }).catch(function(){notice("That backup file could not be read.");});
+});
+document.getElementById("sheet-picker").addEventListener("change",function(e){
+  var file=e.target.files[0];e.target.value="";
+  if(file)handleSheetFile(file);
+});
+/* Paste: keyword target first, then Screenshots tab section. */
+document.addEventListener("paste",function(e){
+  if(e.target.matches("input,textarea,select"))return;
+  var files=imageFiles(e.clipboardData&&e.clipboardData.files);
+  if(!files.length&&e.clipboardData&&e.clipboardData.items){
+    files=Array.prototype.filter.call(e.clipboardData.items,function(item){
+      return item.type&&item.type.indexOf("image/")===0;})
+      .map(function(item){return item.getAsFile();})
+      .filter(Boolean);
+  }
+  if(!files.length)return;
+  e.preventDefault();
+  var pasteTarget=pendingShotKeyword||ui.shotTargetId;
+  if(tab==="shots"&&!pasteTarget){
+    var nextKw=firstUnpairedKeyword();
+    if(nextKw)pasteTarget=nextKw.id;
+  }
+  if(pasteTarget&&(tab==="shots"||tab==="keywords")){
+    if(files.length>1)bulkAssignShots(files,pasteTarget);
+    else processImage(files[0],1600,false).then(function(src){attachToKeyword(pasteTarget,src);});
+  }else if(tab==="shots")addSectionShots(files);
+  else if(tab==="keywords")bulkAssignShots(files,null);
+});
+/* Drag & drop onto the dropzone (delegated, survives re-renders). */
+["dragover","dragleave","drop"].forEach(function(type){
+  document.addEventListener(type,function(e){
+    var refPanel=e.target.closest&&e.target.closest("#kwref-panel");
+    if(refPanel&&tab==="shots"){
+      e.preventDefault();
+      refPanel.classList.toggle("drag",type==="dragover");
+      if(type==="drop"){
+        refPanel.classList.remove("drag");
+        var refFiles=imageFiles(e.dataTransfer.files);
+        if(refFiles.length)bulkAssignShots(refFiles,ui.shotTargetId||null);
+      }
+      return;
+    }
+    var dz=e.target.closest&&e.target.closest("#dropzone");
+    if(!dz){
+      if(tab==="keywords"&&type!=="dragleave"){
+        var files=e.dataTransfer&&e.dataTransfer.files;
+        if(files&&files.length&&/\.(csv|xlsx|tsv)$/i.test(files[0].name)){
+          e.preventDefault();
+          if(type==="drop")handleSheetFile(files[0]);
+        }
+      }
+      return;
+    }
+    e.preventDefault();
+    dz.classList.toggle("drag",type==="dragover");
+    if(type==="drop"){ui.shotTargetId=null;pendingShotKeyword=null;addSectionShots(imageFiles(e.dataTransfer.files));}
+  });
+});
+document.addEventListener("keydown",function(e){
+  if((e.key==="Enter"||e.key===" ")&&e.target.id==="dropzone"){
+    e.preventDefault();document.getElementById("file-picker").click();}
+});
+
+/* ============ Drag & drop: keyword reorder + free logo placement ============ */
+var kwDrag=null;
+document.addEventListener("pointerdown",function(e){
+  var handle=e.target.closest&&e.target.closest("[data-drag-handle]");
+  if(handle){
+    var row=handle.closest("[data-kw-row]");
+    if(!row)return;
+    e.preventDefault();
+    kwDrag={id:handle.dataset.dragHandle,row:row,startY:e.clientY,
+      targetId:null,after:false,moved:false};
+    row.classList.add("kw-dragging");
+    document.body.classList.add("kw-dragging");
+    return;
+  }
+  var logo=e.target.closest&&e.target.closest("[data-logo-float]");
+  if(logo){
+    var page=logo.closest(".rpage");
+    if(!page)return;
+    e.preventDefault();
+    kwDrag={logo:logo,page:page};
+    document.body.classList.add("logo-dragging");
+  }
+});
+document.addEventListener("pointermove",function(e){
+  if(!kwDrag)return;
+  if(kwDrag.logo){
+    var rect=kwDrag.page.getBoundingClientRect();
+    var x=Math.max(0,Math.min(100,(e.clientX-rect.left)/rect.width*100));
+    var y=Math.max(0,Math.min(100,(e.clientY-rect.top)/rect.height*100));
+    data.branding.logoX=Math.round(x*10)/10;
+    data.branding.logoY=Math.round(y*10)/10;
+    kwDrag.logo.style.left=data.branding.logoX+"%";
+    kwDrag.logo.style.top=data.branding.logoY+"%";
+    document.querySelectorAll("[data-logo-pos]").forEach(function(sl){
+      sl.value=Math.round(data.branding[sl.dataset.logoPos]);
+      var lab=sl.closest(".slider").querySelector("label span");
+      if(lab)lab.textContent=Math.round(data.branding[sl.dataset.logoPos])+"%";
+    });
+    return;
+  }
+  var dy=e.clientY-kwDrag.startY;
+  if(Math.abs(dy)>4)kwDrag.moved=true;
+  kwDrag.row.style.transform="translateY("+dy+"px)";
+  if(e.clientY<70)window.scrollBy(0,-14);
+  else if(e.clientY>window.innerHeight-70)window.scrollBy(0,14);
+  var under=document.elementFromPoint(e.clientX,e.clientY);
+  var targetRow=under&&under.closest?under.closest("[data-kw-row]"):null;
+  document.querySelectorAll(".rowitem.drop-before,.rowitem.drop-after").forEach(function(r){
+    r.classList.remove("drop-before","drop-after");});
+  kwDrag.targetId=null;
+  if(targetRow&&targetRow!==kwDrag.row){
+    var r=targetRow.getBoundingClientRect();
+    kwDrag.after=e.clientY>r.top+r.height/2;
+    kwDrag.targetId=targetRow.dataset.kwRow;
+    targetRow.classList.add(kwDrag.after?"drop-after":"drop-before");
+  }
+});
+function endKwDrag(commit){
+  if(!kwDrag)return;
+  var drag=kwDrag;kwDrag=null;
+  document.body.classList.remove("kw-dragging","logo-dragging");
+  if(drag.logo){
+    renderPreview();save();
+    notice("Logo placed at "+Math.round(data.branding.logoX)+"% across, "+
+      Math.round(data.branding.logoY)+"% down — same spot in preview, print and export.");
+    return;
+  }
+  drag.row.classList.remove("kw-dragging");
+  drag.row.style.transform="";
+  document.querySelectorAll(".rowitem.drop-before,.rowitem.drop-after").forEach(function(r){
+    r.classList.remove("drop-before","drop-after");});
+  if(!commit||!drag.moved||!drag.targetId||drag.targetId===drag.id)return;
+  var from=data.keywords.findIndex(function(k){return k.id===drag.id;});
+  if(from<0)return;
+  var movedKw=data.keywords.splice(from,1)[0];
+  var to=data.keywords.findIndex(function(k){return k.id===drag.targetId;});
+  if(to<0){data.keywords.splice(from,0,movedKw);return;}
+  data.keywords.splice(drag.after?to+1:to,0,movedKw);
+  ui.kwSort="added";
+  refresh(true);
+  notice("“"+movedKw.keyword+"” moved to #"+(data.keywords.indexOf(movedKw)+1)+
+    (movedKw.screenshot?" — its screenshot moved with it.":"."));
+}
+document.addEventListener("pointerup",function(){endKwDrag(true);});
+document.addEventListener("pointercancel",function(){endKwDrag(false);});
+
+/* ============ Init ============ */
+document.getElementById("ai-engines").innerHTML=
+  AI_ENGINES.map(function(name){return '<option value="'+esc(name)+'">';}).join("");
+renderEditor();
+renderPreview();
+</script>
+</body>
+</html>
