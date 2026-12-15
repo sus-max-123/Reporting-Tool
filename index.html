@@ -100,6 +100,11 @@
   .shot img{width:100%;height:150px;object-fit:contain;background:#fff;border-radius:8px;border:1px solid var(--border)}
   .shot .kwgrid{grid-template-columns:1fr 1fr}
   .shot .actions{display:flex;gap:6px;margin-top:9px}
+  .shotsize{display:flex;align-items:center;gap:9px;margin-top:10px;flex-wrap:wrap}
+  .shotsize label{font-size:.85rem;font-weight:600;color:var(--dim);white-space:nowrap}
+  .shotsize label span{color:var(--text)}
+  .shotsize label .dim{color:var(--dim);font-weight:500}
+  .shotsize input[type=range]{flex:1 1 120px;min-width:0;accent-color:var(--accent);min-height:32px}
   .toggle{display:flex;align-items:center;gap:10px;border:1px solid var(--border);background:var(--surface2);
     border-radius:11px;padding:9px 13px;font-size:.92rem;font-weight:600;cursor:pointer;min-height:42px}
   .toggle input{width:19px;height:19px;accent-color:var(--accent);flex:none}
@@ -132,6 +137,18 @@
   .importbox h3{margin:0 0 6px;font-size:.98rem}
   .importbox table{border-collapse:collapse;width:100%;font-size:.86rem;margin:10px 0;background:var(--surface)}
   .importbox th,.importbox td{border:1px solid var(--border);padding:6px 9px;text-align:left;word-break:break-word}
+  .tabimport{margin:12px 0;display:grid;gap:8px}
+  .tabimport h4{margin:4px 0 0;font-size:.92rem}
+  .tabrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--border);
+    background:var(--surface);border-radius:11px;padding:9px 11px}
+  .tabrow.off{opacity:.55}
+  .tabrow .tabname{flex:1 1 140px;min-width:0;font-weight:700;word-break:break-word}
+  .tabrow .tabname small{display:block;color:var(--dim);font-weight:500;font-size:.8rem}
+  .tabrow select,.tabrow input[type=text]{border:1px solid var(--border);background:var(--surface2);
+    border-radius:9px;padding:7px 9px;font-size:.9rem;min-height:36px;color:var(--text)}
+  .tabrow select{flex:0 1 180px}
+  .tabrow input[type=text]{flex:1 1 150px;min-width:0}
+  .tabrow input[type=checkbox]{width:19px;height:19px;accent-color:var(--accent);flex:none;cursor:pointer}
   .checker{background-image:linear-gradient(45deg,#cbd5e1 25%,transparent 25%),linear-gradient(-45deg,#cbd5e1 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#cbd5e1 75%),linear-gradient(-45deg,transparent 75%,#cbd5e1 75%);
     background-color:#fff;background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
   .kwref{border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:6px;background:var(--surface2)}
@@ -241,16 +258,21 @@
      drops backgrounds and the PDF comes out white). */
   .rpage,.rpage *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
   .exportbar{display:flex;flex-wrap:wrap;gap:9px;margin:4px 0 16px}
-  @page{size:A4 landscape;margin:0}
+  /* Exact A4 landscape page box (297×210mm), zero margins: one report page
+     fills one printed page with no rotation, shrinking or white border.
+     The direct "Download PDF" button does not rely on these settings at
+     all; this is the backup path for Print / Save as PDF. */
+  @page{size:297mm 210mm;margin:0}
   @media print{
     :root{color-scheme:light}
-    html,body{background:#fff;padding:0;margin:0;
+    html,body{width:297mm;background:var(--report-bg,#fff);padding:0;margin:0;
       -webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .wrap{max-width:none;padding:0}
+    .wrap{max-width:none;padding:0;margin:0}
     .toolbar,nav.tabs,.editor-col,.preview-head,.page-label,.notice{display:none!important}
     .layout{display:block}
-    .preview-col{position:static!important;max-height:none!important;overflow:visible!important}
-    .rpage{width:297mm;height:209.5mm;aspect-ratio:auto;border-radius:0;box-shadow:none;
+    .preview-col{position:static!important;max-height:none!important;overflow:visible!important;padding:0}
+    #preview{margin:0;padding:0}
+    .rpage{width:297mm;height:209.6mm;aspect-ratio:auto;border-radius:0;box-shadow:none;margin:0;
       page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid;
       -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
     #preview .rpage:last-child{page-break-after:auto;break-after:auto}
@@ -374,7 +396,7 @@ function defaultReport(){
       reportTitle:"Monthly Report",month:month,tagline:""},
     branding:{agency:"",tagline:"",phone:"",email:"",website:"",address:"",logo:"",
       preset:navy.id,bg:navy.bg,primary:navy.primary,accent:navy.accent,text:navy.text,muted:navy.muted,
-      font:"segoe",headingSize:40,bodySize:17,tableSize:15,snapsPerPage:2,shotStyle:"rounded",logoSize:100,logoOriginal:"",
+      font:"segoe",headingSize:40,bodySize:17,tableSize:15,snapsPerPage:2,shotStyle:"rounded",shotSize:100,logoSize:100,logoOriginal:"",
       logoDisplay:"both",logoVersion:"original",logoNoBg:"",logoPlacement:"standard",
       logoX:50,logoY:14,logoPageKinds:{cover:true,details:true,tables:true,content:true,thankyou:true}},
     keywords:[],shots:[],sections:defaultSections(month),display:defaultDisplay(),
@@ -422,6 +444,7 @@ function mergeReport(parsed){
   branding.tableSize=cleanNum(branding.tableSize,15,8,40);
   branding.logoSize=cleanNum(branding.logoSize,100,10,300);
   branding.snapsPerPage=Math.round(cleanNum(branding.snapsPerPage,2,1,4));
+  branding.shotSize=Math.round(cleanNum(branding.shotSize,100,40,100));
   if(!SHOT_STYLES.some(function(st){return st.id===branding.shotStyle;}))branding.shotStyle="rounded";
   ["agency","tagline","phone","email","website","address","preset"].forEach(function(k){
     branding[k]=cleanStr(branding[k]);});
@@ -441,14 +464,19 @@ function mergeReport(parsed){
         position:cleanPos(k.position),prev:cleanPos(k.prev)};
       var shot=cleanImage(k.screenshot);
       if(shot)out.screenshot=shot;
+      if(k.screenshotSize!=null)
+        out.screenshotSize=Math.round(cleanNum(k.screenshotSize,100,40,100));
       return out;});
   var shots=(Array.isArray(parsed.shots)?parsed.shots:[])
     .filter(function(sh){return sh&&typeof sh==="object"&&cleanImage(sh.src);})
-    .map(function(sh){return{
+    .map(function(sh){
+      var out={
       id:/^[A-Za-z0-9_-]+$/.test(sh.id||"")?sh.id:uid(),src:cleanImage(sh.src),
       sectionId:/^[A-Za-z0-9_-]+$/.test(sh.sectionId||"")?sh.sectionId:"",
       category:["gbp","web","ai"].indexOf(sh.category)>=0?sh.category:"web",
-      keyword:cleanStr(sh.keyword),caption:cleanStr(sh.caption)};});
+      keyword:cleanStr(sh.keyword),caption:cleanStr(sh.caption)};
+      if(sh.size!=null)out.size=Math.round(cleanNum(sh.size,100,40,100));
+      return out;});
   var sections=(Array.isArray(parsed.sections)&&parsed.sections.length?parsed.sections:base.sections)
     .filter(function(sec){return sec&&typeof sec==="object";})
     .map(function(sec){return{
@@ -677,9 +705,17 @@ function buildPages(forExport){
   function shotFigure(shot,reserveCaption){
     var cap=[shot.keyword,shot.caption].filter(Boolean).join(" — ");
     var capSize=Math.max(12,b.bodySize-2);
+    /* Per-screenshot size: this screenshot's own % if set, otherwise the
+       global default. The framed screenshot scales inside its grid cell,
+       centered and never stretched; caption/footer space stays reserved,
+       so a smaller screenshot can never overlap text. Minimum 40% keeps
+       screenshot text readable. */
+    var size=Math.max(40,Math.min(100,Math.round(
+      shot.size!=null?Number(shot.size):(Number(b.shotSize)||100))));
     return '<figure style="margin:0;height:100%;min-height:0;min-width:0;display:flex;flex-direction:column">'+
-      '<div style="flex:1;min-height:0;width:100%;overflow:hidden;box-sizing:border-box;'+shotFrameStyle()+'">'+
-      '<img src="'+esc(shot.src)+'" alt="'+esc(cap||"Report screenshot")+'" style="display:block;width:100%;height:100%;object-fit:contain"></div>'+
+      '<div style="flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center">'+
+      '<div style="width:'+size+'%;height:'+size+'%;overflow:hidden;box-sizing:border-box;'+shotFrameStyle()+'">'+
+      '<img src="'+esc(shot.src)+'" alt="'+esc(cap||"Report screenshot")+'" style="display:block;width:100%;height:100%;object-fit:contain"></div></div>'+
       (reserveCaption
         ?'<figcaption style="flex:none;height:'+(capSize/11.23*2.7).toFixed(2)+'cqw;overflow:hidden;font-size:'+
           fs(capSize)+";line-height:1.3;color:"+b.muted+
@@ -798,7 +834,7 @@ function buildPages(forExport){
         var meta=[CATEGORY_LABEL[k.category],
           k.category==="ai"?(k.engine||""):k.location,
           k.position!=null?"Position #"+k.position:""].filter(Boolean).join(" · ");
-        return{src:k.screenshot,keyword:k.keyword,caption:meta};});
+        return{src:k.screenshot,keyword:k.keyword,caption:meta,size:k.screenshotSize};});
       return shell("Keyword Position Snaps",
         heading("Keyword Position Snaps",
           [c.month,groups.length>1?"("+(i+1)+"/"+groups.length+")":""].filter(Boolean).join(" "))+
@@ -860,6 +896,7 @@ function buildPages(forExport){
 }
 
 function renderPreview(){
+  document.documentElement.style.setProperty("--report-bg",data.branding.bg);
   var pages=buildPages();
   document.getElementById("page-count").textContent=
     pages.length?pages.length+(pages.length===1?" page":" pages")+" · A4 landscape":"";
@@ -876,22 +913,158 @@ function buildExportHtml(){
     "<title>"+esc(reportTitle())+"</title><style>"+
     "*{box-sizing:border-box;margin:0;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}"+
     "html,body{background:#222;font-family:"+fontStack(data.branding.font)+"}"+
-    ".rpage{position:relative;width:297mm;height:209.5mm;margin:8mm auto;overflow:hidden;"+
+    ".rpage{position:relative;width:297mm;height:210mm;margin:8mm auto;overflow:hidden;"+
     "container-type:inline-size;page-break-after:always;break-after:page;"+
     "page-break-inside:avoid;break-inside:avoid}"+
     ".rpage:last-child{page-break-after:auto;break-after:auto}"+
-    "@page{size:A4 landscape;margin:0}"+
-    "@media print{html,body{background:#fff}.rpage{margin:0}}"+
+    "@page{size:297mm 210mm;margin:0}"+
+    "@media print{html,body{width:297mm;background:"+data.branding.bg+
+    "}.rpage{margin:0;height:209.6mm}}"+
     "</style></head><body>"+pages.map(function(p){return p.html;}).join("\n")+"</body></html>";
 }
 function download(filename,content,type){
-  var blob=new Blob([content],{type:type||"text/html"});
+  var blob=(content instanceof Blob)?content:new Blob([content],{type:type||"text/html"});
   var a=document.createElement("a");
   a.href=URL.createObjectURL(blob);a.download=filename;
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
 }
 function fileSlug(){return reportTitle().replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-")||"report";}
+
+/* ============ Direct PDF download (exact A4 landscape) ============
+   Browser print dialogs can rotate/shrink the report (portrait paper,
+   printer-driver defaults, headers/footers, "fit to page"). So the PDF is
+   generated here instead: each report page is rendered by the browser
+   itself at the exact 297:210 ratio (2079×1470px ≈ 178dpi) and placed
+   full-bleed on an A4 landscape PDF page (841.89×595.28pt). Layout,
+   colors and screenshot sizes are therefore identical to the preview,
+   with no white margins and no print settings to get wrong. Everything
+   is inline/offline: report images are already data URLs. */
+var PDF_PAGE_W=2079,PDF_PAGE_H=1470;
+function preloadReportImages(){
+  var srcs=[];
+  function add(src){if(src&&srcs.indexOf(src)<0)srcs.push(src);}
+  add(effectiveLogo(data.branding));
+  data.keywords.forEach(function(k){add(k.screenshot);});
+  data.shots.forEach(function(s){add(s.src);});
+  var loads=srcs.map(function(src){
+    return new Promise(function(resolve){
+      var img=new Image();
+      img.onload=img.onerror=function(){resolve();};
+      img.src=src;
+      if(img.decode)img.decode().then(resolve,resolve);
+    });});
+  var timeout=new Promise(function(resolve){setTimeout(resolve,4000);});
+  return Promise.race([Promise.all(loads),timeout]);
+}
+function renderReportPageJpeg(pageHtml){
+  return new Promise(function(resolve,reject){
+    var holder=document.createElement("div");
+    holder.innerHTML=pageHtml;
+    var node=holder.firstElementChild;
+    if(!node){reject(new Error("empty page"));return;}
+    node.removeAttribute("class");
+    node.setAttribute("xmlns","http://www.w3.org/1999/xhtml");
+    node.setAttribute("style",(node.getAttribute("style")||"")+
+      ";position:relative;width:"+PDF_PAGE_W+"px;height:"+PDF_PAGE_H+
+      "px;overflow:hidden;container-type:inline-size");
+    var style=document.createElement("style");
+    style.textContent="*{box-sizing:border-box}";
+    node.insertBefore(style,node.firstChild);
+    var xml=new XMLSerializer().serializeToString(node);
+    var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+PDF_PAGE_W+
+      '" height="'+PDF_PAGE_H+'" viewBox="0 0 '+PDF_PAGE_W+" "+PDF_PAGE_H+
+      '"><foreignObject x="0" y="0" width="'+PDF_PAGE_W+'" height="'+
+      PDF_PAGE_H+'">'+xml+"</foreignObject></svg>";
+    var img=new Image();
+    img.onload=function(){
+      try{
+        var canvas=document.createElement("canvas");
+        canvas.width=PDF_PAGE_W;canvas.height=PDF_PAGE_H;
+        var ctx=canvas.getContext("2d");
+        ctx.fillStyle=data.branding.bg;
+        ctx.fillRect(0,0,PDF_PAGE_W,PDF_PAGE_H);
+        ctx.drawImage(img,0,0,PDF_PAGE_W,PDF_PAGE_H);
+        resolve(canvas.toDataURL("image/jpeg",0.9));
+      }catch(e){reject(e);}
+    };
+    img.onerror=function(){reject(new Error("page render failed"));};
+    img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+  });
+}
+function jpegBytes(dataUrl){
+  var bin=atob(dataUrl.split(",")[1]);
+  var bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return bytes;
+}
+function buildPdfBlob(jpegs){
+  var enc=new TextEncoder(),parts=[],offsets=[],length=0;
+  function push(chunk){
+    if(typeof chunk==="string")chunk=enc.encode(chunk);
+    parts.push(chunk);length+=chunk.length;}
+  function obj(num,body){
+    offsets[num]=length;push(num+" 0 obj\n");push(body);push("\nendobj\n");}
+  var pageCount=jpegs.length,infoNum=3+pageCount*3;
+  push("%PDF-1.4\n%âãÏÓ\n");
+  obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2,"<< /Type /Pages /Kids ["+
+    jpegs.map(function(_,i){return (3+i*3)+" 0 R";}).join(" ")+
+    "] /Count "+pageCount+" >>");
+  jpegs.forEach(function(jpeg,i){
+    var pageNum=3+i*3,contentNum=pageNum+1,imageNum=pageNum+2;
+    obj(pageNum,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841.89 595.28] "+
+      "/Resources << /XObject << /Im0 "+imageNum+" 0 R >> >> /Contents "+
+      contentNum+" 0 R >>");
+    var content="q 841.89 0 0 595.28 0 0 cm /Im0 Do Q";
+    obj(contentNum,"<< /Length "+content.length+" >>\nstream\n"+content+"\nendstream");
+    offsets[imageNum]=length;
+    push(imageNum+" 0 obj\n<< /Type /XObject /Subtype /Image /Width "+PDF_PAGE_W+
+      " /Height "+PDF_PAGE_H+" /ColorSpace /DeviceRGB /BitsPerComponent 8 "+
+      "/Filter /DCTDecode /Length "+jpeg.length+" >>\nstream\n");
+    push(jpeg);
+    push("\nendstream\nendobj\n");
+  });
+  var titleHex="FEFF"+reportTitle().split("").map(function(ch){
+    return ch.charCodeAt(0).toString(16).padStart(4,"0");}).join("").toUpperCase();
+  obj(infoNum,"<< /Title <"+titleHex+"> /Creator (Report Generator Tool) >>");
+  var xrefPos=length,total=infoNum+1;
+  var xref="xref\n0 "+total+"\n0000000000 65535 f \n";
+  for(var n=1;n<total;n++)
+    xref+=String(offsets[n]).padStart(10,"0")+" 00000 n \n";
+  push(xref+"trailer\n<< /Size "+total+" /Root 1 0 R /Info "+infoNum+
+    " 0 R >>\nstartxref\n"+xrefPos+"\n%%EOF");
+  return new Blob(parts,{type:"application/pdf"});
+}
+var pdfBusy=false;
+function downloadPdf(btn){
+  if(pdfBusy)return;
+  var pages=buildPages(true);
+  if(!pages.length){
+    notice("Every page is hidden right now — turn pages back on in the Pages tab first.");
+    return;}
+  pdfBusy=true;
+  var label=btn?btn.textContent:"";
+  if(btn)btn.disabled=true;
+  notice("Preparing your PDF — "+pages.length+" page(s), exact A4 landscape…");
+  var jpegs=[],chain=preloadReportImages();
+  pages.forEach(function(page,i){
+    chain=chain.then(function(){
+      if(btn)btn.textContent="Preparing PDF… page "+(i+1)+" / "+pages.length;
+      return renderReportPageJpeg(page.html);
+    }).then(function(dataUrl){jpegs.push(jpegBytes(dataUrl));});
+  });
+  chain.then(function(){
+    download(fileSlug()+".pdf",buildPdfBlob(jpegs),"application/pdf");
+    notice("PDF downloaded — "+pages.length+
+      " A4 landscape page(s), layout exactly as previewed.");
+  }).catch(function(){
+    notice("This browser could not generate the PDF directly. Use Print / Save as PDF instead: paper A4, orientation Landscape, margins None, Background graphics on.");
+  }).then(function(){
+    pdfBusy=false;
+    if(btn){btn.disabled=false;btn.textContent=label;}
+  });
+}
 
 /* ============ Editor UI ============ */
 var TABS=[["client","1 · Client"],["branding","2 · Branding"],["keywords","3 · Keywords"],
@@ -934,6 +1107,24 @@ function perPageOptions(selected,includeDefault){
 function shotStyleOptions(selected){
   return SHOT_STYLES.map(function(st){
     return '<option value="'+st.id+'"'+(selected===st.id?" selected":"")+">"+st.name+"</option>";}).join("");}
+/* Per-screenshot size slider. individual == null means "use the global
+   default size"; moving the slider sets this screenshot's own size, and
+   Reset returns it to the default. Range 40–100% of its page/grid cell. */
+function effectiveShotSize(individual){
+  var n=individual==null?(Number(data.branding.shotSize)||100):Number(individual);
+  return Math.max(40,Math.min(100,Math.round(n)));}
+function shotSizeControl(kind,id,individual,ariaLabel){
+  var eff=effectiveShotSize(individual);
+  return '<div class="shotsize"><label>Size <span data-size-value>'+eff+"%</span>"+
+    (individual==null?' <span class="dim">(default)</span>':"")+"</label>"+
+    '<input type="range" min="40" max="100" step="5" value="'+eff+'" '+
+      (kind==="kw"?"data-kw-shot-size":"data-shot-size")+'="'+id+
+      '" aria-label="'+esc(ariaLabel)+'">'+
+    (individual!=null
+      ?'<button type="button" class="btn small" data-action="'+
+        (kind==="kw"?"kw-shot-size-reset":"shot-size-reset")+'" data-id="'+id+
+        '">Reset to default</button>'
+      :"")+"</div>";}
 function brandingTab(){
   var b=data.branding;
   var presets=PRESETS.map(function(p){
@@ -1045,7 +1236,7 @@ function brandingTab(){
   '<div class="grid2" style="margin-top:12px">'+
   '<label class="field">Screenshot frame style<select data-bind="branding.shotStyle" aria-label="Screenshot frame style">'+
     shotStyleOptions(b.shotStyle)+"</select></label>"+
-  '<p class="hint" style="margin:0;align-self:end">Every screenshot is auto-fitted into equal-size cells — same dimensions, never stretched, whatever size you upload. A single page can use a different count from Pages → edit that page.</p>'+
+  '<p class="hint" style="margin:0;align-self:end">Every screenshot is auto-fitted into equal-size cells — never stretched, whatever size you upload. A single page can use a different count from Pages → edit that page, and each screenshot has its own Size slider (Screenshots tab / keyword rows) if it looks too big or small.</p>'+
   "</div>"+
   '<details class="group"><summary>Font sizes</summary><div class="inner" style="display:grid;gap:8px">'+
   slider("Heading size","headingSize",26,56)+slider("Body text size","bodySize",12,24)+
@@ -1067,15 +1258,20 @@ function positionControl(k,field,label){
 }
 function importPreviewHtml(){
   var imp=ui.pendingImport; if(!imp)return "";
-  var counts=imp.breakdown||importBreakdown(imp.rows);
+  var tabs=imp.tabs||[];
+  var showTabs=tabs.some(function(t){return t.name;});
+  var rows=imp.rows.filter(function(r){
+    return !tabs.length||!tabs[r.tab]||tabs[r.tab].include;});
+  var counts=importBreakdown(rows);
+  var withPos=rows.filter(function(r){return r.position!=null;}).length;
   var catOptions=["gbp","web","ai"].map(function(cat){
     return '<option value="'+cat+'"'+(ui.importCategory===cat?" selected":"")+">"+CATEGORY_LABEL[cat]+"</option>";}).join("");
   /* Sample a few from each category so the preview shows the split, not
      just the first group in the sheet. */
   var sample=[];
-  if(imp.rows.length<=9)sample=imp.rows.slice();
+  if(rows.length<=9)sample=rows.slice();
   else["gbp","web","ai",null].forEach(function(cat){
-    sample=sample.concat(imp.rows.filter(function(r){
+    sample=sample.concat(rows.filter(function(r){
       return (r.category||null)===cat;}).slice(0,3));});
   var previewRows=sample.map(function(r){
     var meta=[r.engine,r.location].filter(Boolean).join(" · ");
@@ -1088,30 +1284,70 @@ function importPreviewHtml(){
       return '<span class="chip"><b>'+counts[cat]+"</b> "+CATEGORY_LABEL[cat]+"</span>";}).join("")+
     (counts.none?'<span class="chip"><b>'+counts.none+"</b> no category in sheet → "+
       CATEGORY_LABEL[ui.importCategory]+" (default below)</span>":"");
+  /* Per-location chips so a multi-location workbook shows its split. */
+  var locCounts={},locOrder=[];
+  rows.forEach(function(r){
+    if(r.category==="ai"||!r.location)return;
+    if(!locCounts[r.location]){locCounts[r.location]=0;locOrder.push(r.location);}
+    locCounts[r.location]++;});
+  if(locOrder.length>1)chips+=locOrder.map(function(loc){
+    return '<span class="chip"><b>'+locCounts[loc]+"</b> "+esc(loc)+"</span>";}).join("");
   var detected=counts.gbp+counts.web+counts.ai;
-  var needsLocation=imp.rows.some(function(r){
+  var needsLocation=rows.some(function(r){
     return (r.category||ui.importCategory)!=="ai"&&!r.location;});
-  var needsEngine=imp.rows.some(function(r){
+  var needsEngine=rows.some(function(r){
     return (r.category||ui.importCategory)==="ai"&&!r.engine;});
   var sectionsLine=(imp.sections&&imp.sections.length)
     ?"Headings detected in the sheet: <b>"+esc(imp.sections.slice(0,8).join(" · "))+"</b>"+
       (imp.sections.length>8?" …":"")+". Each keyword goes to its own category automatically. "
     :(imp.columnsUsed&&imp.columnsUsed.length
       ?"Columns used: "+esc(imp.columnsUsed.join(", "))+". ":"");
-  var sheetsLine=(imp.sheets&&imp.sheets.length>1)
+  /* Every workbook tab, with its detected category/location ready to
+     confirm or adjust. A tab named like a place (murrieta, temecula…)
+     starts as GBP for that location; a Web/GBP/AI tab as that category. */
+  var tabsHtml="";
+  if(showTabs){
+    tabsHtml='<div class="tabimport"><h4>Tabs found in this workbook — check each tab</h4>'+
+    '<p class="hint" style="margin:0">All tabs import together in one go. Location tabs are fetched as <b>GBP</b> keywords for that location. Change a tab\'s category or location here and it applies to every keyword in that tab; untick a tab to leave it out.</p>'+
+    tabs.map(function(t,i){
+      var opts='<option value=""'+(!t.category?" selected":"")+">As in sheet / default</option>"+
+        ["gbp","web","ai"].map(function(cat){
+          return '<option value="'+cat+'"'+(t.category===cat?" selected":"")+">"+
+            CATEGORY_LABEL[cat]+"</option>";}).join("");
+      return '<div class="tabrow'+(t.include?"":" off")+'">'+
+      '<input type="checkbox" data-import-tab-include="'+i+'"'+(t.include?" checked":"")+
+        ' aria-label="Include tab '+esc(t.name||"Sheet")+'">'+
+      '<span class="tabname">'+esc(t.name||"Sheet")+
+        "<small>"+t.count+" keyword"+(t.count===1?"":"s")+"</small></span>"+
+      '<select data-import-tab-category="'+i+'" aria-label="Category for tab '+
+        esc(t.name||"Sheet")+'">'+opts+"</select>"+
+      (t.category==="ai"
+        ?'<input type="text" data-import-tab-engine="'+i+'" list="ai-engines" value="'+
+          esc(t.engine)+'" placeholder="AI engine" aria-label="AI engine for tab '+
+          esc(t.name||"Sheet")+'">'
+        :"")+
+      '<input type="text" data-import-tab-location="'+i+'" value="'+esc(t.location)+
+        '" placeholder="Location" aria-label="Location for tab '+esc(t.name||"Sheet")+'">'+
+      "</div>";}).join("")+"</div>";
+  }
+  var sheetsLine=(!showTabs&&imp.sheets&&imp.sheets.length>1)
     ?"Tabs read: <b>"+esc(imp.sheets.join(" · "))+"</b>. ":"";
   return '<div class="importbox" role="region" aria-label="Sheet import preview">'+
     "<h3>Sheet ready to import: "+esc(imp.fileName)+"</h3>"+
-    '<p class="hint" style="margin:0">Found <b>'+imp.rows.length+" keyword(s)</b>"+
+    '<p class="hint" style="margin:0">Found <b>'+rows.length+" keyword(s)</b>"+
+    (showTabs&&tabs.length>1?" across <b>"+tabs.length+" tabs</b>":"")+
     (detected?" — "+esc(breakdownText(counts))+
       (counts.none?", plus "+counts.none+" without a heading":""):"")+
-    (imp.withPos?", <b>"+imp.withPos+"</b> with a position already in the sheet":"")+
+    (withPos?", <b>"+withPos+"</b> with a position already in the sheet":"")+
     ". "+sheetsLine+sectionsLine+
     "Keywords without a position can be set afterwards with the dropdown / type box on each keyword.</p>"+
+    tabsHtml+
     (chips?'<div class="chips" style="margin:10px 0 2px">'+chips+"</div>":"")+
-    "<table><thead><tr><th>Keyword</th><th>Position</th><th>Previous</th><th>Category / Location</th></tr></thead>"+
-    "<tbody>"+previewRows+"</tbody></table>"+
-    (imp.rows.length>sample.length?'<p class="hint" style="margin:0 0 10px">…and '+(imp.rows.length-sample.length)+" more.</p>":"")+
+    (rows.length
+      ?"<table><thead><tr><th>Keyword</th><th>Position</th><th>Previous</th><th>Category / Location</th></tr></thead>"+
+       "<tbody>"+previewRows+"</tbody></table>"+
+       (rows.length>sample.length?'<p class="hint" style="margin:0 0 10px">…and '+(rows.length-sample.length)+" more.</p>":"")
+      :'<p class="hint" style="margin:10px 0">Every tab is unticked — tick at least one tab to import its keywords.</p>')+
     ((counts.none||needsLocation||needsEngine)
       ?'<div class="grid2">'+
         (counts.none
@@ -1126,8 +1362,10 @@ function importPreviewHtml(){
         "</div>"
       :"")+
     '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:14px">'+
-    '<button type="button" class="btn primary" data-action="import-confirm">Add '+imp.rows.length+" keywords</button>"+
-    (data.keywords.length?'<button type="button" class="btn" data-action="import-replace">Replace current '+data.keywords.length+" keywords</button>":"")+
+    '<button type="button" class="btn primary" data-action="import-confirm"'+
+      (rows.length?"":" disabled")+">Add "+rows.length+" keywords</button>"+
+    (data.keywords.length?'<button type="button" class="btn" data-action="import-replace"'+
+      (rows.length?"":" disabled")+">Replace current "+data.keywords.length+" keywords</button>":"")+
     '<button type="button" class="btn" data-action="import-cancel">Cancel</button>'+
     "</div></div>";
 }
@@ -1178,7 +1416,11 @@ function keywordsTab(){
       :'<span style="color:var(--dim);font-size:.87rem">No screenshot yet</span>'+
         '<button type="button" class="btn small" data-action="kw-shot" data-id="'+k.id+'">Attach screenshot</button>'+
         '<button type="button" class="btn small" data-action="kw-shot-paste" data-id="'+k.id+'" title="Copy a screenshot, then press Ctrl+V — no permission needed">Paste screenshot (Ctrl+V)</button>')+
-    "</div></div>";}).join("");
+    "</div>"+
+    (k.screenshot
+      ?shotSizeControl("kw",k.id,k.screenshotSize,"Screenshot size for "+k.keyword)
+      :"")+
+    "</div>";}).join("");
   return '<section class="card"><h2>Keywords</h2>'+
   '<p class="hint">Paste or type <b>one keyword per line</b> — just the keyword, nothing else needed. After adding, set each position from the <b>dropdown</b> on the keyword, or type it in the small box beside it. (If your list already has positions like <b>keyword, 3</b>, those are still picked up automatically.) Each keyword can carry its own screenshot, shown in the report in this exact sequence. Reorder keywords by <b>dragging the ⠿ handle</b> (fist cursor while dragging) or with the ↑ ↓ arrows — the screenshot moves with its keyword.</p>'+
   '<label class="field">Paste keywords<textarea id="bulk-text" rows="6" aria-label="Paste keywords, one per line" '+
@@ -1213,7 +1455,7 @@ function keywordsTab(){
       '<button type="button" class="btn small primary" data-action="kw-undo">↩ Undo — restore them</button>'+
       '<button type="button" class="btn small" data-action="kw-undo-dismiss">Dismiss</button></div>'
     :"")+
-  '<p class="hint" style="margin-top:10px">Have a sheet? Upload a <b>.csv</b> or <b>.xlsx</b> file and all keywords are picked up automatically — positions too, if the sheet has them. If GBP, Web and AI keywords are all in one sheet under different headings (<b>GBP Keywords</b>, <b>Web Keywords</b>, <b>AI Overview</b>…), side by side, one section below another, or on separate tabs, the tool detects each heading and puts every keyword in its own category by itself. A sheet with no headings works too (first column keyword, second position).</p>'+
+  '<p class="hint" style="margin-top:10px">Have a sheet? Upload a <b>.csv</b> or <b>.xlsx</b> file and all keywords are picked up automatically — positions too, if the sheet has them. If GBP, Web and AI keywords are all in one sheet under different headings (<b>GBP Keywords</b>, <b>Web Keywords</b>, <b>AI Overview</b>…), side by side, one section below another, or on separate tabs, the tool detects each heading and puts every keyword in its own category by itself. <b>Multiple locations?</b> If the workbook has a tab per location (<b>murrieta</b>, <b>temecula</b>, <b>Winchester</b>…) plus a <b>Web</b> tab, every tab is fetched in one go — location tabs as GBP keywords for that location — and you can check/adjust each tab before importing. A sheet with no headings works too (first column keyword, second position).</p>'+
   importPreviewHtml()+
   keywordRefBannerHtml(true)+
   '<div class="chips">'+visibleStatCards().map(function(card){
@@ -1365,6 +1607,8 @@ function shotsTab(){
     '<input type="text" data-shot="caption" data-id="'+shot.id+'" value="'+esc(shot.caption)+
       '" placeholder="Caption (optional)" aria-label="Screenshot caption">'+
     "</div>"+
+    shotSizeControl("shot",shot.id,shot.size,
+      "Size for screenshot "+(shot.keyword||shot.caption||(i+1)))+
     '<div class="actions">'+
     '<button type="button" class="iconbtn" data-action="shot-up" data-id="'+shot.id+'" aria-label="Move screenshot up"'+(i===0?" disabled":"")+">↑</button>"+
     '<button type="button" class="iconbtn" data-action="shot-down" data-id="'+shot.id+'" aria-label="Move screenshot down"'+(i===data.shots.length-1?" disabled":"")+">↓</button>"+
@@ -1374,13 +1618,18 @@ function shotsTab(){
   return '<section class="card"><h2>Screenshots</h2>'+
   '<p class="hint">Keyword screenshots go against each keyword in the reference list below — same order as your keywords, so you always know which one is next. Section screenshots (GSC, GBP calls, directions…) are further down.</p>'+
   '<div class="layoutbar"><h3>Screenshot layout</h3>'+
-  '<p class="hint" style="margin-bottom:10px">Choose how many screenshots sit on each page and how they are framed. Whatever size screenshot you add, it is auto-adjusted into equal-size cells — all the same dimensions, readable, never stretched or overlapping the text. For one page only (e.g. GSC at 1 per page), set its own count in Pages → edit that page.</p>'+
+  '<p class="hint" style="margin-bottom:10px">Choose how many screenshots sit on each page and how they are framed. Whatever size screenshot you add, it is auto-adjusted into equal-size cells — readable, never stretched or overlapping the text. For one page only (e.g. GSC at 1 per page), set its own count in Pages → edit that page.<br><br><b>Screenshots looking too big?</b> Lower the default size below, or adjust <b>each screenshot individually</b> with the Size slider on its card here (section screenshots) or on its keyword row in the Keywords tab (keyword screenshots). A smaller screenshot stays centered in its cell; Reset returns it to the default.</p>'+
   '<div class="grid2">'+
   '<label class="field">Screenshots per page<select data-bind-num="branding.snapsPerPage" aria-label="Screenshots per page">'+
     perPageOptions(data.branding.snapsPerPage,false)+"</select></label>"+
   '<label class="field">Frame style — rounded, sharp, shadow…<select data-bind="branding.shotStyle" aria-label="Screenshot frame style">'+
     shotStyleOptions(data.branding.shotStyle)+"</select></label>"+
-  "</div></div>"+
+  "</div>"+
+  '<div class="slider" style="margin-top:12px"><label>Default screenshot size (all screenshots)<span>'+
+    effectiveShotSize(null)+'%</span></label>'+
+  '<input type="range" min="40" max="100" step="5" value="'+effectiveShotSize(null)+
+    '" data-slider="shotSize" aria-label="Default screenshot size"></div>'+
+  "</div>"+
   keywordRefHtml()+
   "<h3>Section screenshots</h3>"+
   (sections.length
@@ -1534,14 +1783,23 @@ function pagesTab(){
 
 function previewTab(){
   var pages=buildPages();
+  /* Printing only works in the downloaded HTML file opened on its own;
+     inside a frame the button would do nothing, so it is only shown
+     standalone. Download PDF works everywhere. */
+  var standalone=window.top===window.self;
   return '<section class="card"><h2>Preview &amp; export</h2>'+
   '<p class="hint">'+esc(reportTitle())+" · "+pages.length+(pages.length===1?" page":" pages")+
   ', A4 landscape. The full report is in the preview '+(window.innerWidth>=1024?"beside":"below")+' this panel.</p>'+
   '<div class="exportbar">'+
-  '<button type="button" class="btn primary" data-action="export-html">Download report (HTML)</button>'+
-  '<button type="button" class="btn" data-action="print">Print / Save as PDF</button>'+
+  '<button type="button" class="btn primary" data-action="export-pdf">Download PDF (A4 landscape)</button>'+
+  '<button type="button" class="btn" data-action="export-html">Download report (HTML)</button>'+
+  (standalone?'<button type="button" class="btn" data-action="print">Print / Save as PDF</button>':"")+
   "</div>"+
-  '<p class="hint">For a PDF: choose Print / Save as PDF, set paper to A4, orientation Landscape, margins None. The report colors and dark background are forced to print, so the PDF matches this preview — if your browser still shows a white page, tick <b>“Background graphics”</b> in the print dialog (under More settings) once and it will stay on.</p>'+
+  '<p class="hint"><b>Download PDF</b> creates the file directly — exact A4 landscape pages (297×210mm), same layout and colors as this preview, no rotation, no white margins, and no print settings to set. Use it for the report you send the client.'+
+  (standalone
+    ?'<br><br>Print / Save as PDF is the backup: set paper to <b>A4</b>, orientation <b>Landscape</b>, margins <b>None</b>, and tick <b>“Background graphics”</b> (under More settings) so the dark background prints. If a printed PDF ever comes out rotated sideways or shrunk inside white margins, the printer driver is overriding the page size — the Download PDF button above is not affected by that.'
+    :'<br><br>If you print the downloaded HTML report instead, set paper to <b>A4</b>, orientation <b>Landscape</b>, margins <b>None</b>, and tick <b>“Background graphics”</b> — a printed PDF that comes out rotated or shrunk inside white margins means the printer driver overrode the page size, which Download PDF is not affected by.')+
+  "</p>"+
   "<h3>Backup</h3>"+
   '<p class="hint">Your work saves automatically in this browser. Download a backup to move it to another computer or keep a copy per client/month.</p>'+
   '<div class="exportbar">'+
@@ -2316,13 +2574,68 @@ function parseSheetGrid(grid,hint){
   return{rows:entries.map(function(e){return e.row;}),
     sections:sections,columnsUsed:columnsUsed};
 }
+/* "murrieta" → "Murrieta", "san diego" → "San Diego", "murrieta, ca" →
+   "Murrieta, CA". Mixed-case names (McAllen) and 2-letter state codes are
+   kept as written. */
+function titleCasePlace(name){
+  var words=String(name||"").trim().replace(/\s+/g," ").split(" ");
+  return words.map(function(word,wi){
+    var comma=/,$/.test(word);
+    var core=comma?word.slice(0,-1):word;
+    var out=core.split("-").map(function(part){
+      if(!part)return part;
+      if(/^[A-Z]{2}$/.test(part))return part;
+      if(wi>0&&/,$/.test(words[wi-1])&&/^[A-Za-z]{2}$/.test(part))
+        return part.toUpperCase();
+      if(part!==part.toLowerCase()&&part!==part.toUpperCase())return part;
+      return part.charAt(0).toUpperCase()+part.slice(1).toLowerCase();
+    }).join("-");
+    return out+(comma?",":"");
+  }).join(" ");
+}
+/* Is this tab name a place ("murrieta", "Temecula", "Winchester",
+   "Murrieta, CA", "San Diego")? Returns the nicely-capitalized location
+   or "". Generic tab names and heading words are not places. */
+function tabLocationName(sheetName){
+  var raw=String(sheetName||"").trim().replace(/\s+/g," ");
+  if(!raw||raw.length>40)return "";
+  if(/^(sheet\d+|keywords?|data|report|main|list|rankings?|keyword rankings?|rankings? report|monthly report|seo|local seo|google|search|results?|visibility|tracking|tracked)$/i.test(raw))
+    return "";
+  var loc=locationHeadingInfo(raw);
+  if(loc)return titleCasePlace(loc.location);
+  if(!/^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ'’.\- ]*$/.test(raw))return "";
+  var tokens=raw.split(/[\s\-]+/).filter(Boolean);
+  if(!tokens.length||tokens.length>4)return "";
+  if(tokens.some(function(t){
+    var lower=t.toLowerCase();
+    return HEADING_STOP[lower]||HEADING_FILLER[lower];}))return "";
+  return titleCasePlace(raw);
+}
+/* What a workbook tab name tells us about its keywords:
+   - "Web" / "GBP" / "ChatGPT" / "AI Overview" → that category
+   - "GBP Murrieta" / "Murrieta Web" → that category + that location
+   - "murrieta" / "temecula" / "Winchester" → a location tab: its keywords
+     are that location's local (GBP) rankings
+   The import preview shows every tab with its detected category/location
+   and lets the user adjust each one before importing. */
 function sheetHint(sheetName){
   var name=String(sheetName||"").trim();
-  if(!name||/^(sheet\d+|keywords?|data|report|main|list|rankings?)$/i.test(name))return{};
+  if(!name)return{};
   var info=headingCategoryInfo(name);
-  if(info)return{category:info.category,engine:info.engine,location:info.location,
-    label:"Tab “"+name+"” → "+CATEGORY_LABEL[info.category]+
-      (info.engine?" ("+info.engine+")":"")+(info.location?" — "+info.location:"")};
+  if(info){
+    var location=info.location?titleCasePlace(info.location):"";
+    if(!location){
+      var rest=headingRemainder(name).filter(function(t){
+        return !HEADING_STOP[t.toLowerCase()];});
+      if(rest.length&&rest.length<=4)location=titleCasePlace(rest.join(" "));
+    }
+    return{category:info.category,engine:info.engine,location:location,
+      label:"Tab “"+name+"” → "+CATEGORY_LABEL[info.category]+
+        (info.engine?" ("+info.engine+")":"")+(location?" — "+location:"")};
+  }
+  var place=tabLocationName(name);
+  if(place)return{category:"gbp",engine:"",location:place,
+    label:"Tab “"+name+"” → GBP — "+place};
   return{};
 }
 function isNonKeywordSheet(sheetName){
@@ -2340,9 +2653,41 @@ function breakdownText(counts){
     if(counts[cat])parts.push(CATEGORY_LABEL[cat]+": "+counts[cat]);});
   return parts.join(" · ");
 }
-/* sheets = [{name,grid}] — one entry for CSV, every tab for Excel. */
+/* Apply each tab's chosen category/location/engine to its rows. Until the
+   user edits a tab control, rows keep exactly what the sheet said (in-sheet
+   headings win) and the tab setting only fills blanks — e.g. a Web section
+   inside the "murrieta" tab still gets location Murrieta. Once the user
+   changes a tab's category or location, that choice applies to every
+   keyword in the tab. */
+function applyTabSettings(imp){
+  if(!imp||!imp.tabs)return;
+  imp.rows.forEach(function(r){
+    var t=imp.tabs[r.tab];
+    if(!t)return;
+    r.category=t.categorySet?(t.category||null):(r.origCategory||t.category||null);
+    r.location=t.locationSet?(t.location||""):(r.origLocation||t.location||"");
+    r.engine=r.category==="ai"
+      ?(t.engineSet?(t.engine||""):(r.origEngine||t.engine||"")):"";
+  });
+  imp.breakdown=importBreakdown(imp.rows.filter(function(r){
+    return !imp.tabs[r.tab]||imp.tabs[r.tab].include;}));
+}
+/* sheets = [{name,grid}] — one entry for CSV, every tab for Excel. All tabs
+   are read in one go: location tabs (murrieta, temecula, Winchester…)
+   contribute their keywords as GBP for that location, category tabs
+   (Web, GBP, ChatGPT…) as that category. */
 function sheetsToImport(sheets,fileName){
-  var allRows=[],sections=[],columnsUsed=[],sheetLabels=[];
+  var allRows=[],sections=[],columnsUsed=[],sheetLabels=[],tabs=[];
+  function commonValue(rows,key){
+    var value="";
+    for(var i=0;i<rows.length;i++){
+      var v=rows[i][key]||"";
+      if(!v)continue;
+      if(!value)value=v;
+      else if(value!==v)return "";
+    }
+    return value;
+  }
   (sheets||[]).forEach(function(sheet){
     var grid=sheet.grid||[];
     if(isNonKeywordSheet(sheet.name)){
@@ -2354,8 +2699,19 @@ function sheetsToImport(sheets,fileName){
           return info&&info.role==="keyword"&&info.explicit;}));});
       if(!hasHeader)return;
     }
-    var parsed=parseSheetGrid(grid,sheetHint(sheet.name));
+    var hint=sheetHint(sheet.name);
+    var parsed=parseSheetGrid(grid,hint);
     if(!parsed.rows.length)return;
+    var tabIndex=tabs.length;
+    parsed.rows.forEach(function(r){
+      r.tab=tabIndex;
+      r.origCategory=r.category;r.origLocation=r.location;r.origEngine=r.engine;
+    });
+    tabs.push({name:sheet.name||"",count:parsed.rows.length,include:true,
+      category:hint.category||commonValue(parsed.rows,"category"),
+      location:hint.location||commonValue(parsed.rows,"location"),
+      engine:hint.engine||commonValue(parsed.rows,"engine"),
+      categorySet:false,locationSet:false,engineSet:false});
     allRows=allRows.concat(parsed.rows);
     parsed.sections.forEach(function(s){
       if(sections.indexOf(s)<0)sections.push(s);});
@@ -2364,9 +2720,11 @@ function sheetsToImport(sheets,fileName){
     if(sheet.name)sheetLabels.push(sheet.name+" ("+parsed.rows.length+")");
   });
   if(!allRows.length)return null;
-  return{fileName:fileName,rows:allRows,columnsUsed:columnsUsed,sections:sections,
-    sheets:sheetLabels,breakdown:importBreakdown(allRows),
+  var imp={fileName:fileName,rows:allRows,tabs:tabs,columnsUsed:columnsUsed,
+    sections:sections,sheets:sheetLabels,breakdown:importBreakdown(allRows),
     withPos:allRows.filter(function(r){return r.position!=null;}).length};
+  applyTabSettings(imp);
+  return imp;
 }
 function rowsToImport(grid,fileName){
   return sheetsToImport([{name:"",grid:grid}],fileName);
@@ -2594,15 +2952,25 @@ function handleSheetFile(file){
     ui.importCategory=ui.bulkCategory;ui.importLocation=ui.bulkLocation;ui.importEngine=ui.bulkEngine;
     renderEditor();
     var split=breakdownText(imp.breakdown);
+    var namedTabs=(imp.tabs||[]).filter(function(t){return t.name;});
     notice(imp.rows.length+" keyword(s) found in "+name+
-      (split?" ("+split+")":"")+" — check the preview, then add them.");
+      (namedTabs.length>1
+        ?" across "+namedTabs.length+" tabs ("+
+          namedTabs.map(function(t){return t.name+" "+t.count;}).join(" · ")+")"
+        :(split?" ("+split+")":""))+
+      " — check the preview, then add them.");
   }).catch(function(){
     notice("That sheet could not be read. Try saving it as .csv or .xlsx and upload again.");
   });
 }
 function confirmSheetImport(replace){
   var imp=ui.pendingImport;if(!imp)return;
-  var added=imp.rows.map(function(r){
+  var included=imp.rows.filter(function(r){
+    return !imp.tabs||!imp.tabs[r.tab]||imp.tabs[r.tab].include;});
+  if(!included.length){
+    notice("Every tab is unticked — tick at least one tab to import its keywords.");
+    return;}
+  var added=included.map(function(r){
     var category=r.category||ui.importCategory;
     return{id:uid(),keyword:r.keyword,category:category,
       engine:category==="ai"?(r.engine||ui.importEngine.trim()||"Google AI Overview"):"",
@@ -2614,7 +2982,8 @@ function confirmSheetImport(replace){
   var split=breakdownText(importBreakdown(added));
   notice(added.length+" keyword(s) imported from "+imp.fileName+
     (split?" — "+split:"")+
-    (imp.withPos<added.length?". Set the remaining positions with the dropdown on each keyword.":"."));
+    (added.some(function(k){return k.position==null;})
+      ?". Set the remaining positions with the dropdown on each keyword.":"."));
 }
 /* Remove a solid background from the logo: flood-fill in from the edges so
    light areas inside the logo itself are kept. The original stays in
@@ -2695,6 +3064,14 @@ document.addEventListener("input",function(e){
   if(el.id==="bulk-engine"){ui.bulkEngine=el.value;return;}
   if(el.id==="import-engine"){ui.importEngine=el.value;return;}
   if(el.id==="import-location"){ui.importLocation=el.value;return;}
+  if(el.dataset.importTabLocation!=null||el.dataset.importTabEngine!=null){
+    var impT=ui.pendingImport;if(!impT||!impT.tabs)return;
+    var isLoc=el.dataset.importTabLocation!=null;
+    var tabT=impT.tabs[Number(isLoc?el.dataset.importTabLocation:el.dataset.importTabEngine)];
+    if(!tabT)return;
+    if(isLoc){tabT.location=el.value;tabT.locationSet=true;}
+    else{tabT.engine=el.value;tabT.engineSet=true;}
+    applyTabSettings(impT);return;}
   if(el.id==="logo-tolerance"){ui.logoTolerance=Number(el.value);
     var tolLab=el.closest(".slider").querySelector("label span");
     if(tolLab)tolLab.textContent=el.value;return;}
@@ -2711,7 +3088,8 @@ document.addEventListener("input",function(e){
     refresh(false);return;}
   if(el.dataset.slider){data.branding[el.dataset.slider]=Number(el.value);
     var lab=el.closest(".slider").querySelector("label span");
-    if(lab)lab.textContent=el.value+(el.dataset.slider==="logoSize"?"%":"px");
+    if(lab)lab.textContent=el.value+
+      ((el.dataset.slider==="logoSize"||el.dataset.slider==="shotSize")?"%":"px");
     refresh(false);return;}
   if(el.dataset.statLabel){
     var lc=(data.statCards||[]).find(function(x){return x.id===el.dataset.statLabel;});
@@ -2756,6 +3134,17 @@ document.addEventListener("input",function(e){
     else k[el.dataset.kw]=el.value;
     if(el.dataset.kw==="category")refresh(true);else refresh(false);
     return;}
+  if(el.dataset.kwShotSize||el.dataset.shotSize){
+    var isKw=!!el.dataset.kwShotSize;
+    var target=isKw
+      ?data.keywords.find(function(x){return x.id===el.dataset.kwShotSize;})
+      :data.shots.find(function(x){return x.id===el.dataset.shotSize;});
+    if(!target)return;
+    if(isKw)target.screenshotSize=Number(el.value);
+    else target.size=Number(el.value);
+    var sizeLab=el.closest(".shotsize").querySelector("[data-size-value]");
+    if(sizeLab)sizeLab.textContent=el.value+"%";
+    refresh(false);return;}
   if(el.dataset.shot){
     var shot=data.shots.find(function(x){return x.id===el.dataset.id;});if(!shot)return;
     shot[el.dataset.shot]=el.value;refresh(false);return;}
@@ -2765,8 +3154,20 @@ document.addEventListener("input",function(e){
 });
 document.addEventListener("change",function(e){
   var el=e.target;
+  /* After a size slider is released, re-render so the Reset button and
+     "(default)" label reflect the new state. */
+  if(el.dataset.kwShotSize||el.dataset.shotSize||
+     el.dataset.slider==="shotSize"){renderEditor();return;}
   if(el.id==="bulk-category"){ui.bulkCategory=el.value;renderEditor();return;}
   if(el.id==="import-category"){ui.importCategory=el.value;renderEditor();return;}
+  if(el.dataset.importTabCategory!=null||el.dataset.importTabInclude!=null){
+    var impC=ui.pendingImport;if(!impC||!impC.tabs)return;
+    var isCat=el.dataset.importTabCategory!=null;
+    var tabC=impC.tabs[Number(isCat?el.dataset.importTabCategory:el.dataset.importTabInclude)];
+    if(!tabC)return;
+    if(isCat){tabC.category=el.value;tabC.categorySet=true;}
+    else tabC.include=el.checked;
+    applyTabSettings(impC);renderEditor();return;}
   if(el.id==="kw-filter"){ui.kwFilter=el.value;renderEditor();return;}
   if(el.id==="kw-sort"){ui.kwSort=el.value;renderEditor();return;}
   if(el.id==="shot-section"){ui.shotSection=el.value;return;}
@@ -2900,6 +3301,14 @@ document.addEventListener("click",function(e){
       pendingShotKeyword=id;pendingBulkShots=false;
       document.getElementById("file-picker").click();break;
     case "ref-paste":pasteForKeyword(id);break;
+    case "kw-shot-size-reset":{
+      var ksr=data.keywords.find(function(x){return x.id===id;});
+      if(ksr)ksr.screenshotSize=null;refresh(true);
+      notice("Screenshot size reset to the default ("+effectiveShotSize(null)+"%).");break;}
+    case "shot-size-reset":{
+      var ssr=data.shots.find(function(x){return x.id===id;});
+      if(ssr)ssr.size=null;refresh(true);
+      notice("Screenshot size reset to the default ("+effectiveShotSize(null)+"%).");break;}
     case "shot-delete":
       data.shots=data.shots.filter(function(s){return s.id!==id;});refresh(true);break;
     case "shot-up":moveIn(data.shots,id,-1);refresh(true);break;
@@ -2985,6 +3394,7 @@ document.addEventListener("click",function(e){
       data=defaultReport();ui.confirm=null;ui.openPage=null;ui.shotSection="";
       ui.bulkText="";ui.pendingImport=null;ui.shotTargetId=null;ui.refFilter="all";
       ui.deletedKeywords=null;tab="client";refresh(true);notice("New report started.");break;
+    case "export-pdf":downloadPdf(el);break;
     case "export-html":
       download(fileSlug()+".html",buildExportHtml());
       notice("Report downloaded as an HTML file.");break;
@@ -2992,7 +3402,7 @@ document.addEventListener("click",function(e){
       /* Printing is blocked inside the Muse frame; it works in the
          downloaded HTML file, where this tool is meant to be used. */
       if(window.top!==window.self)
-        notice("Printing works in the downloaded HTML file. Here, use “Download report HTML” and print that file instead.");
+        notice("Printing works in the downloaded HTML file. Here, use “Download PDF” instead — it gives the exact A4 landscape layout.");
       else window.print();
       break;
     case "export-json":
